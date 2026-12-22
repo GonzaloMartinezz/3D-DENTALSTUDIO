@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getSesion } from '@/lib/auth';
-import { BUCKET_ESTUDIOS } from '@/lib/constants';
+import { BUCKET_ESTUDIOS, sePuedeVer } from '@/lib/constants';
 
 // Devuelve una URL firmada de vida corta. La autorización la imponen RLS (tablas y storage):
 // un paciente solo accede a archivos de sus estudios y solo si ya están publicados.
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { supabase, user } = await getSesion();
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
 
@@ -20,13 +20,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'El estudio todavía se está procesando.' }, { status: 409 });
   }
 
+  // ?ver=1 abre imágenes y PDF en el navegador en lugar de descargarlos
+  const ver = new URL(request.url).searchParams.has('ver') && sePuedeVer(archivo.nombre);
+
   const { data, error } = await supabase.storage
     .from(BUCKET_ESTUDIOS)
-    .createSignedUrl(archivo.path, 60, { download: archivo.nombre });
+    .createSignedUrl(archivo.path, ver ? 300 : 60, ver ? undefined : { download: archivo.nombre });
 
   if (error || !data) return NextResponse.json({ error: 'No se pudo generar el enlace de descarga.' }, { status: 500 });
 
   await supabase.from('descargas').insert({ archivo_id: archivo.id, usuario_id: user.id });
+
+  if (ver) return NextResponse.redirect(data.signedUrl, { headers: { 'Cache-Control': 'no-store' } });
 
   return NextResponse.json({ url: data.signedUrl }, { headers: { 'Cache-Control': 'no-store' } });
 }

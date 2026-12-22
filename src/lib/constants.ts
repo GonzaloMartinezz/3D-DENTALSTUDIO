@@ -28,6 +28,9 @@ export const TIPOS_ESTUDIO = [
 export const limpiarBusqueda = (texto: string) =>
   texto.replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 60);
 
+/** Archivos que el navegador del paciente puede mostrar sin descargar (sin SVG/HTML: podrían ejecutar código). */
+export const sePuedeVer = (nombre: string) => /\.(pdf|jpe?g|png|webp|gif)$/i.test(nombre);
+
 export const nombreArchivoSeguro = (nombre: string) =>
   nombre
     .normalize('NFD')

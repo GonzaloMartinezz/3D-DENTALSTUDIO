@@ -18,7 +18,7 @@ export default async function PacientePage() {
     .returns<Estudio[]>();
 
   return (
-    <div className="min-h-screen bg-[#f8f7f5] pt-20 md:pt-10 pb-12 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#f8f7f5] font-[family-name:var(--font-geist-sans)] pt-4 sm:pt-10 pb-12 px-4 sm:px-6">
       <PatientStudies perfil={perfil} estudios={estudios ?? []} mensaje={config.mensaje_portal} telefono={config.telefono_contacto} clinica={config.nombre_clinica} />
     </div>
   );

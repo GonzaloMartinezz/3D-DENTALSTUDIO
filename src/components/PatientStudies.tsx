@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, Loader2, Calendar, FileBox, AlertCircle, CheckCircle2, User, KeyRound } from 'lucide-react';
+import { Download, Loader2, Calendar, FileBox, AlertCircle, CheckCircle2, User, KeyRound, Eye } from 'lucide-react';
 import { cerrarSesion, cambiarPassword } from '@/services/authService';
+import { sePuedeVer } from '@/lib/constants';
 import type { Estudio, EstudioArchivo, Perfil } from '@/types';
 
 const formatearTamano = (bytes: number | null) => {
@@ -162,17 +163,28 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
                 {listo && (
                   <ul className="mt-4 space-y-2">
                     {estudio.archivos.map((archivo) => (
-                      <li key={archivo.id}>
+                      <li key={archivo.id} className="flex items-stretch gap-2">
                         <button
                           onClick={() => descargar(archivo)}
                           disabled={descargando === archivo.id}
-                          className="w-full bg-brand-brown border border-brand-brown text-brand-beige hover:bg-brand-dark py-3 px-4 rounded-xl font-bold flex items-center gap-3 transition-all duration-300 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-brand-brown focus:ring-offset-2 text-left"
+                          className="min-w-0 flex-1 bg-brand-brown border border-brand-brown text-brand-beige hover:bg-brand-dark py-3 px-4 rounded-xl font-bold flex items-center gap-3 transition-all duration-300 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-brand-brown focus:ring-offset-2 text-left"
                           aria-label={`Descargar ${archivo.nombre}`}
                         >
                           {descargando === archivo.id ? <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" /> : <Download className="w-5 h-5 flex-shrink-0" />}
                           <span className="flex-1 break-all text-sm">{archivo.nombre}</span>
                           <span className="text-xs opacity-70 whitespace-nowrap">{formatearTamano(archivo.tamano_bytes)}</span>
                         </button>
+                        {sePuedeVer(archivo.nombre) && (
+                          <a
+                            href={`/api/archivos/${archivo.id}/descarga?ver=1`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 rounded-xl border border-brand-brown/30 bg-white px-4 text-sm font-bold text-brand-brown hover:bg-brand-beige/50"
+                            aria-label={`Ver ${archivo.nombre}`}
+                          >
+                            <Eye className="w-5 h-5" /> Ver
+                          </a>
+                        )}
                       </li>
                     ))}
                   </ul>
