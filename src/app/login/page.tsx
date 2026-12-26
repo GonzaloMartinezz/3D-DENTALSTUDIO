@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Encabezado, Pie, figtree } from '@/components/sitio/Sitio';
+import Intro from '@/components/sitio/Intro';
 import { iniciarSesion } from '@/services/authService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,10 +33,11 @@ function LoginForm() {
     router.refresh();
   };
 
-  const campo = 'h-14 rounded-xl border border-white/15 bg-neutral-800 dark:bg-neutral-800 pl-12 text-base font-medium text-white caret-[#1EC0E0] placeholder:text-white/45 [&:-webkit-autofill]:[-webkit-text-fill-color:#fff] [&:-webkit-autofill]:shadow-[inset_0_0_0_100px_#262626] focus-visible:ring-2 focus-visible:ring-[#1EC0E0]';
+  const campo = 'h-14 rounded-xl border border-white/15 bg-neutral-800 dark:bg-neutral-800 pl-12 text-base font-medium text-white caret-[#1EC0E0] placeholder:text-white/60 [&:-webkit-autofill]:[-webkit-text-fill-color:#fff] [&:-webkit-autofill]:shadow-[inset_0_0_0_100px_#262626] focus-visible:ring-2 focus-visible:ring-[#1EC0E0]';
 
   return (
     <div className={`${figtree.className} flex min-h-screen w-full flex-col bg-white text-neutral-900`}>
+      <Intro />
       <Encabezado />
 
       <main className="relative flex flex-1 items-center overflow-hidden bg-neutral-950 px-5 py-10 text-white sm:px-10">
@@ -51,7 +53,7 @@ function LoginForm() {
 
           <form onSubmit={handleLogin} className="w-full max-w-md justify-self-center rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl sm:p-8">
             <h2 className="text-2xl font-semibold">Portal de pacientes</h2>
-            <p className="mb-6 mt-1 text-sm text-white/60">Tu contraseña es tu número de DNI.</p>
+            <p className="mb-6 mt-1 text-base text-white/80">Tu contraseña es tu número de DNI.</p>
 
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm font-semibold text-red-300">{error}</p>}
 
@@ -73,7 +75,7 @@ function LoginForm() {
               {cargando ? 'Ingresando…' : 'Ingresar'}
             </Button>
 
-            <p className="mt-4 text-center text-xs text-white/50">¿Olvidaste tu contraseña? Pedí en recepción que la restablezcan.</p>
+            <p className="mt-4 text-center text-sm text-white/70">¿Olvidaste tu contraseña? Pedí en recepción que la restablezcan.</p>
           </form>
         </div>
       </main>

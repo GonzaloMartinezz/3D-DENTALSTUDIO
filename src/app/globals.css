@@ -275,3 +275,20 @@
     padding-bottom: 1rem;
   }
 }
+/* Letra un poco más grande y foco bien visible, para cualquier edad */
+html { font-size: 106.25%; }
+:focus-visible { outline: 3px solid #1EC0E0; outline-offset: 2px; }
+
+/* Presentación inicial: cada parte llega desde un lado y se une en el centro */
+.intro { animation: intro-salida 0.4s ease-in 2.2s forwards; }
+.intro-arriba, .intro-abajo, .intro-izquierda, .intro-derecha, .intro-linea, .intro-signo {
+  animation: intro-entrada 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.intro-arriba { --desde: translateY(-60vh); }
+.intro-abajo { --desde: translateY(60vh); }
+.intro-izquierda { --desde: translateX(-70vw); animation-delay: 0.35s; }
+.intro-derecha { --desde: translateX(70vw); animation-delay: 0.35s; }
+.intro-linea { --desde: scaleX(0); animation-delay: 0.7s; }
+.intro-signo { --desde: scale(0); animation-delay: 0.9s; }
+@keyframes intro-entrada { from { opacity: 0; transform: var(--desde); } to { opacity: 1; transform: none; } }
+@keyframes intro-salida { to { opacity: 0; visibility: hidden; } }

@@ -5,7 +5,7 @@ import { REDES } from '@/lib/redes';
 
 export const figtree = Figtree({ subsets: ['latin'] });
 
-const enlace = 'rounded-full px-3 py-2 text-sm font-semibold text-neutral-700 transition-colors hover:bg-[#1EC0E0]/15 hover:text-neutral-950';
+const enlace = 'rounded-full px-3 py-3 text-base font-semibold text-neutral-700 transition-colors hover:bg-[#1EC0E0]/15 hover:text-neutral-950';
 
 export function Encabezado() {
   return (
@@ -32,7 +32,7 @@ export function Pie() {
             {url ? (
               <a href={url} target="_blank" rel="noopener noreferrer" className="block rounded-full bg-neutral-950 px-4 py-2 font-semibold text-white hover:bg-[#0B4A6F]">{nombre}</a>
             ) : (
-              <span className="block rounded-full border border-neutral-200 px-4 py-2 text-neutral-400">{nombre} · Muy pronto</span>
+              <span className="block rounded-full border border-neutral-300 px-4 py-2 text-neutral-600">{nombre} · Muy pronto</span>
             )}
           </li>
         ))}

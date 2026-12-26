@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
 import * as tus from 'tus-js-client';
 import { AlertTriangle, CheckCircle2, Copy, File as FileIcon, Loader2, Mail, Search, Send, UploadCloud, UserCheck, UserPlus, X } from 'lucide-react';
+import { comprimirCarpeta, vieneDeCarpeta } from '@/lib/comprimir';
 import { createClient } from '@/lib/supabase/client';
 import { SUPABASE_URL } from '@/lib/supabase/env';
 import { BUCKET_ESTUDIOS, dniValido, nombreArchivoSeguro, normalizarDni } from '@/lib/constants';
@@ -14,6 +15,7 @@ import type { Perfil } from '@/types';
 
 const MAX_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB por archivo
 const SUBIDAS_SIMULTANEAS = 3;
+const MAX_CARPETA = 1.5 * 1024 * 1024 * 1024; // lo que el navegador puede comprimir en memoria
 
 type PacienteMin = Pick<Perfil, 'id' | 'dni' | 'nombre_completo' | 'email_contacto' | 'telefono'>;
 type Supabase = ReturnType<typeof createClient>;
@@ -70,6 +72,7 @@ export default function PortalEnvio({
 
   // Paso 3: archivos y envío
   const [archivos, setArchivos] = useState<File[]>([]);
+  const [preparando, setPreparando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [progreso, setProgreso] = useState(0);
   const [errorEnvio, setErrorEnvio] = useState('');
@@ -150,17 +153,37 @@ export default function PortalEnvio({
     if (credencial) navigator.clipboard.writeText(`Portal ${'3D Dental'}\nUsuario (DNI): ${credencial.dni}\nContraseña: ${credencial.password}`);
   };
 
+  // Archivos sueltos se agregan tal cual; los de una carpeta se juntan en un .zip
+  const agregar = useCallback(async (nuevos: File[]) => {
+    const deCarpeta = nuevos.filter(vieneDeCarpeta);
+    setArchivos((prev) => [...prev, ...nuevos.filter((f) => !vieneDeCarpeta(f))]);
+    if (deCarpeta.length === 0) return;
+    if (deCarpeta.reduce((acc, f) => acc + f.size, 0) > MAX_CARPETA) {
+      setErrorEnvio('La carpeta pesa más de 1,5 GB. Comprimila en .zip desde Windows y subí ese archivo.');
+      return;
+    }
+    setPreparando(true);
+    try {
+      const comprimido = await comprimirCarpeta(deCarpeta);
+      setArchivos((prev) => [...prev, comprimido]);
+    } catch {
+      setErrorEnvio('No se pudo preparar la carpeta. Comprimila en .zip desde Windows y subí ese archivo.');
+    } finally {
+      setPreparando(false);
+    }
+  }, []);
+
   const onDrop = useCallback((aceptados: File[], rechazados: { file: File }[]) => {
     setErrorEnvio(rechazados.length ? `${rechazados.length} archivo(s) superan los 2 GB y no se agregaron. Comprimilos o dividilos.` : '');
-    setArchivos((prev) => [...prev, ...aceptados]);
-  }, []);
+    void agregar(aceptados);
+  }, [agregar]);
 
   // Sin filtro de extensión: acepta cualquier archivo que exporte el software del tomógrafo
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, multiple: true, maxSize: MAX_BYTES, disabled: enviando });
 
   const pacienteId = estudioExistente?.paciente_id ?? paciente?.id;
   const totalBytes = archivos.reduce((acc, f) => acc + f.size, 0);
-  const puedeEnviar = !!pacienteId && archivos.length > 0 && !enviando && (estudioExistente || tipoEstudio);
+  const puedeEnviar = !!pacienteId && archivos.length > 0 && !enviando && !preparando && (estudioExistente || tipoEstudio);
 
   const subirResumable = (supabase: Supabase, ruta: string, archivo: File, alAvanzar: (bytes: number) => void) =>
     new Promise<void>((resolve, reject) => {
@@ -291,7 +314,7 @@ export default function PortalEnvio({
     const asunto = encodeURIComponent('Tu estudio ya está disponible');
     const cuerpo = encodeURIComponent(
       `Hola ${resultado.paciente}:\n\nTu estudio (${resultado.tipo}) ya está disponible para descargar.\n\n` +
-      `Ingresá con tu DNI y contraseña en:\n${typeof window === 'undefined' ? '' : window.location.origin}/login\n\n3D Dental Studio`,
+      `Tu usuario y tu contraseña son tu número de DNI. Ingresá en:\n${typeof window === 'undefined' ? '' : window.location.origin}/login\n\n3D Dental Studio`,
     );
     return (
       <div className={`${tarjeta} mx-auto max-w-xl p-8 text-center`} role="status">
@@ -441,8 +464,20 @@ export default function PortalEnvio({
             <input {...getInputProps()} aria-label="Seleccionar archivos del estudio" />
             <UploadCloud className="mb-2 h-9 w-9 text-brand-brown/70" aria-hidden />
             <p className="font-bold text-brand-brown">Tocá o arrastrá acá los archivos del tomógrafo</p>
-            <p className="mt-1 text-xs text-brand-dark/50">Cualquier formato (.zip, DICOM, imágenes, PDF…). Hasta 2 GB cada uno. Si exportaste una carpeta con muchos cortes, comprimila en .zip.</p>
+            <p className="mt-1 text-xs text-brand-dark/50">Cualquier formato (.zip, DICOM, imágenes, PDF…). Hasta 2 GB cada uno. También podés arrastrar la carpeta completa del tomógrafo.</p>
           </div>
+
+          <label className={`${btnSecundario} mt-3 w-full cursor-pointer justify-center focus-within:ring-2 focus-within:ring-[#1EC0E0] ${enviando || preparando ? 'pointer-events-none opacity-50' : ''}`}>
+            <UploadCloud className="h-4 w-4" aria-hidden /> Elegir la carpeta del tomógrafo
+            <input
+              type="file"
+              className="sr-only"
+              {...{ webkitdirectory: '' }}
+              disabled={enviando || preparando}
+              onChange={(e) => { setErrorEnvio(''); void agregar(Array.from(e.target.files ?? [])); e.target.value = ''; }}
+            />
+          </label>
+          {preparando && <p role="status" className="mt-3 flex items-center gap-2 text-sm font-bold text-brand-brown"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Preparando la carpeta…</p>}
 
           {archivos.length > 0 && (
             <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto">
