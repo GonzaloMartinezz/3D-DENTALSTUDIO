@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BellRing, Building2, LogOut, Plus, X } from 'lucide-react';
+import { BellRing, Building2, ListChecks, LogOut, Plus, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Config } from '@/lib/config';
 import { titulo } from '@/components/movil/Base';
@@ -33,12 +33,16 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cfg.tipos_estudio.length === 0) return setMensaje({ ok: false, texto: 'Dejá al menos un tipo de estudio.' });
+    // Sin espacios de más, vacíos ni repetidos
+    const tiposLimpios = cfg.tipos_estudio.map((x) => x.trim()).filter((x, i, todos) => x && todos.findIndex((y) => y.trim().toLowerCase() === x.toLowerCase()) === i);
+    if (tiposLimpios.length === 0) return setMensaje({ ok: false, texto: 'Dejá al menos un tipo de estudio.' });
     setGuardando(true);
     setMensaje(null);
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    const filas = (Object.keys(cfg) as (keyof Config)[]).map((k) => ({ clave: k, valor: cfg[k], actualizado_en: new Date().toISOString(), actualizado_por: user?.id ?? null }));
+    const datos: Config = { ...cfg, tipos_estudio: tiposLimpios };
+    setCfg(datos);
+    const filas = (Object.keys(datos) as (keyof Config)[]).map((k) => ({ clave: k, valor: datos[k], actualizado_en: new Date().toISOString(), actualizado_por: user?.id ?? null }));
     const { error } = await supabase.from('configuracion').upsert(filas, { onConflict: 'clave' });
     setGuardando(false);
     if (error) return setMensaje({ ok: false, texto: 'No se pudo guardar: ' + error.message });
@@ -73,7 +77,7 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
   const resumenPlegable = 'cursor-pointer py-4 text-sm font-bold text-[#00475a]';
   const encabezado = `${titulo.className} mb-4 flex items-center gap-3 text-base font-semibold lg:text-2xl`;
   const avisos = [
-    { k: 'aviso_email', corto: 'Enviar aviso por correo', nombre: 'Aviso por correo electrónico', detalle: 'Dejar listo el correo con el enlace al terminar un envío.' },
+    { k: 'aviso_email', corto: 'Enviar aviso por correo', nombre: 'Aviso por correo electrónico', detalle: 'Enviar el correo con el enlace al terminar un envío.' },
     { k: 'aviso_whatsapp', corto: 'Enviar aviso por WhatsApp', nombre: 'Aviso por WhatsApp', detalle: 'Dejar listo el mensaje cuando el estudio está disponible.' },
     { k: 'confirmar_descarga', corto: '', nombre: 'Confirmación de descarga', detalle: 'Registrar en el resumen cuando el paciente descarga.' },
   ] as const;
@@ -108,29 +112,33 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
                 </label>
               ))}
             </div>
-            <p className="mt-2 text-xs text-[#48636b]">Los avisos no salen solos: al terminar un envío aparece el botón con el mensaje ya escrito.</p>
+            <p className="mt-2 text-xs text-[#48636b]">El correo sale solo al terminar un envío (si el paciente tiene correo). El WhatsApp se manda con un botón.</p>
           </section>
         </div>
+
+        <section className={bloque}>
+          <h2 className={encabezado}><ListChecks className="hidden h-6 w-6 text-[#00647a] lg:block" aria-hidden /> Tipos de estudio</h2>
+          <p className="-mt-2 mb-3 text-sm text-[#48636b]">Son las opciones que aparecen al enviar y los botones que ve el paciente. Tocá un nombre para cambiarlo.</p>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
+            {cfg.tipos_estudio.map((tipo, n) => (
+              <li key={n} className="flex items-center gap-1">
+                <input value={tipo} maxLength={60} aria-label={`Nombre del tipo de estudio ${n + 1}`} onChange={(e) => setCfg({ ...cfg, tipos_estudio: cfg.tipos_estudio.map((x, k) => (k === n ? e.target.value : x)) })} className={entrada} />
+                <button type="button" onClick={() => setCfg({ ...cfg, tipos_estudio: cfg.tipos_estudio.filter((_, k) => k !== n) })} aria-label={`Quitar ${tipo}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#48636b] hover:bg-red-50 hover:text-red-700"><X className="h-4 w-4" /></button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex gap-2 border-t border-[#dbe9ec] pt-4">
+            <input value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarTipo(); } }} placeholder="Nuevo tipo de estudio…" maxLength={60} aria-label="Nuevo tipo de estudio" className={entrada} />
+            <button type="button" onClick={agregarTipo} className={`${botonW} !h-12 shrink-0 lg:!h-14`}><Plus className="h-4 w-4" aria-hidden /> Agregar</button>
+          </div>
+          <p className="mt-2 text-xs text-[#48636b]">Tocá “Guardar cambios” para que quede. Los estudios ya enviados conservan el nombre con el que salieron.</p>
+        </section>
 
         <details className={plegable}>
           <summary className={resumenPlegable}>Más opciones del portal y los estudios</summary>
           <div className="space-y-3 pb-5">
             <label className="block text-sm font-bold">Teléfono de contacto<input value={cfg.telefono_contacto} onChange={(e) => setCfg({ ...cfg, telefono_contacto: e.target.value })} maxLength={40} className={`mt-1 font-normal ${entrada}`} /></label>
             <label className="block text-sm font-bold">Mensaje del portal<textarea value={cfg.mensaje_portal} onChange={(e) => setCfg({ ...cfg, mensaje_portal: e.target.value })} maxLength={240} rows={3} className="mt-1 w-full rounded-2xl border border-[#b5dfe8] bg-[#f4fbfc] p-4 text-base font-normal focus:outline-none focus:ring-2 focus:ring-[#4cd6f5]" /></label>
-            <div>
-              <p className="text-sm font-bold">Tipos de estudio</p>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {cfg.tipos_estudio.map((t) => (
-                  <li key={t} className="flex items-center rounded-full bg-[#e3f6fa] pl-3 text-sm">{t}
-                    <button type="button" onClick={() => setCfg({ ...cfg, tipos_estudio: cfg.tipos_estudio.filter((x) => x !== t) })} aria-label={`Quitar ${t}`} className="flex h-10 w-10 items-center justify-center"><X className="h-4 w-4" /></button>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 flex gap-2">
-                <input value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarTipo(); } }} placeholder="Nuevo tipo…" maxLength={60} aria-label="Nuevo tipo de estudio" className={entrada} />
-                <button type="button" onClick={agregarTipo} aria-label="Agregar tipo" className={btnSecundario}><Plus className="h-4 w-4" /></button>
-              </div>
-            </div>
             <label className="flex min-h-12 items-center justify-between gap-3 text-sm font-medium">Publicar al enviar
               <input type="checkbox" checked={cfg.publicar_por_defecto} onChange={(e) => setCfg({ ...cfg, publicar_por_defecto: e.target.checked })} className="h-5 w-5 accent-[#005d70]" />
             </label>

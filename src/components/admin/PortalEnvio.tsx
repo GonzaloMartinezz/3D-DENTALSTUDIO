@@ -96,6 +96,7 @@ export default function PortalEnvio({
   const [publicar, setPublicar] = useState(publicarPorDefecto);
   const [derivante, setDerivante] = useState('');
   const [avisar, setAvisar] = useState(avisoEmail || avisoWhatsapp);
+  const [correo, setCorreo] = useState<{ estado: 'enviando' | 'enviado' | 'sin_email' | 'sin_configurar' | 'error'; para?: string } | null>(null);
 
   // Paso 3: archivos y envío
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -232,6 +233,17 @@ export default function PortalEnvio({
       upload.start();
     });
 
+  const avisarPorCorreo = async (estudioId: string) => {
+    setCorreo({ estado: 'enviando' });
+    try {
+      const res = await fetch('/api/admin/avisar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estudio_id: estudioId }) });
+      const json = await res.json();
+      setCorreo(res.ok ? { estado: json.estado, para: json.para } : { estado: 'error' });
+    } catch {
+      setCorreo({ estado: 'error' });
+    }
+  };
+
   const enviar = async () => {
     setEnviando(true);
     setErrorEnvio('');
@@ -304,6 +316,7 @@ export default function PortalEnvio({
       }
 
       setProgreso(100);
+      if (avisar && avisoEmail && (publicar || estudioExistente)) void avisarPorCorreo(estudioId);
       setResultado({
         paciente: estudioExistente?.paciente_nombre ?? paciente?.nombre_completo ?? nuevo.nombre,
         tipo: estudioExistente?.tipo_estudio ?? tipoEstudio,
@@ -327,6 +340,7 @@ export default function PortalEnvio({
 
   const reiniciar = () => {
     setResultado(null);
+    setCorreo(null);
     setArchivos([]);
     setNotas('');
     setDerivante('');
@@ -363,6 +377,15 @@ export default function PortalEnvio({
             <button onClick={copiarCredencial} className="ml-2 inline-flex items-center gap-1 py-2 font-bold text-[#00647a] underline"><Copy className="h-3 w-3" /> Copiar</button>
           </p>
         )}
+        {correo && (
+          <p className={`mt-4 rounded-xl p-3 text-sm font-bold ${correo.estado === 'enviado' ? 'bg-green-50 text-green-800' : correo.estado === 'enviando' ? 'bg-[#e3f6fa] text-[#00475a]' : 'bg-amber-50 text-amber-900'}`}>
+            {correo.estado === 'enviando' && 'Enviando el correo…'}
+            {correo.estado === 'enviado' && `Correo enviado a ${correo.para}`}
+            {correo.estado === 'sin_email' && 'El paciente no tiene correo cargado: no se le envió.'}
+            {correo.estado === 'sin_configurar' && 'El correo automático todavía no está configurado. Usá los botones de abajo.'}
+            {correo.estado === 'error' && 'No se pudo enviar el correo. Probá con los botones de abajo.'}
+          </p>
+        )}
         {resultado.publicado && avisar && (
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             {(avisoWhatsapp || !avisoEmail) && whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={btnPrimario}><Send className="h-4 w-4" /> Avisar por WhatsApp</a>}
@@ -378,34 +401,33 @@ export default function PortalEnvio({
     );
   }
 
-  const claveLista = !!pacienteId || dniValido(dniNormalizado);
   const pacienteListo = !!pacienteId || puedeCrear;
-  const listos = [pacienteListo, claveLista, archivos.length > 0].filter(Boolean).length;
+  const listos = [pacienteListo, archivos.length > 0].filter(Boolean).length;
   const dniClave = paciente?.dni ?? (dniValido(dniNormalizado) ? dniNormalizado : '');
   const nombreVista = estudioExistente?.paciente_nombre ?? paciente?.nombre_completo ?? nuevo.nombre.trim();
   const entrada = 'h-12 w-full rounded-full border border-[#b5dfe8] bg-[#f4fbfc] px-4 text-base text-[#0b1f26] placeholder:text-[#5d7981] focus:border-[#005d70] focus:outline-none focus:ring-2 focus:ring-[#4cd6f5] lg:h-14 lg:px-5';
   const opcion = (activa: boolean) => `h-11 rounded-full text-sm font-bold transition-colors lg:h-12 lg:text-[15px] ${activa ? 'bg-[#003642] text-white' : 'text-[#00475a]'}`;
   const corto = (x: string) => x.replace(/\s*\(.*\)/, '').replace('Escaneo ', '').replace('Radiografía ', '').replace(' / Diagnóstico', '');
-  const pasos = [['Paciente', 'Datos del paciente', pacienteListo], ['Contraseña', 'Clave de acceso', claveLista], ['DICOM', 'Paquete DICOM', archivos.length > 0]] as const;
+  const pasos = [['Paciente', 'Datos del paciente', pacienteListo], ['DICOM', 'Paquete DICOM', archivos.length > 0]] as const;
   const marca = (hecho: boolean) => <span className={`rounded-full px-3 py-1 text-xs font-bold ${hecho ? 'bg-[#d9f4f8] text-[#00475a]' : 'bg-[#eef2f3] text-[#48636b]'}`}>{hecho ? 'Listo' : 'Pendiente'}</span>;
 
   return (
     <div className="mx-auto max-w-xl space-y-4 lg:max-w-none lg:space-y-7">
-      {cabecera && createPortal(<span className="rounded-full border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white">{listos} de 3 listos</span>, cabecera)}
+      {cabecera && createPortal(<span className="rounded-full border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white">{listos} de 2 listos</span>, cabecera)}
       <div className="lg:hidden">
-        <h1 className="text-[26px] font-bold leading-tight text-[#0b1f26]">{estudioExistente ? 'Agregar archivos' : 'Enviar estudio en 3 pasos'}</h1>
-        <p className="text-sm text-[#48636b]">Cargá el paciente, revisá su clave y adjuntá el estudio DICOM.</p>
+        <h1 className="text-[26px] font-bold leading-tight text-[#0b1f26]">{estudioExistente ? 'Agregar archivos' : 'Enviar estudio en 2 pasos'}</h1>
+        <p className="text-sm text-[#48636b]">Cargá el paciente y adjuntá el estudio DICOM.</p>
       </div>
-      <CabeceraWeb titulo={estudioExistente ? 'Agregar Archivos al Estudio' : 'Enviar Estudio DICOM en 3 Pasos'} sub="Estación de carga clínica: registrá al paciente, revisá su clave de portal y adjuntá los archivos DICOM.">
+      <CabeceraWeb titulo={estudioExistente ? 'Agregar Archivos al Estudio' : 'Enviar Estudio DICOM en 2 Pasos'} sub="Estación de carga clínica: registrá al paciente y adjuntá los archivos DICOM.">
         <ol className="flex items-center gap-3 rounded-full border border-[#cfe3e8] bg-white px-5 py-3 text-[15px] font-bold">
           {pasos.map(([corto_, , hecho], n) => (
             <li key={corto_} className={`flex items-center gap-3 ${hecho ? 'text-[#00647a]' : 'text-[#48636b]'}`}>{n > 0 && <ChevronRight className="h-4 w-4" aria-hidden />}{n + 1}. {corto_}</li>
           ))}
         </ol>
-        <span className={pastillaW}>{listos} de 3 pasos listos</span>
+        <span className={pastillaW}>{listos} de 2 pasos listos</span>
       </CabeceraWeb>
 
-      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[1fr_1fr_0.95fr]">
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
         <Paso n={1} titulo="Cargar paciente" hecho={pacienteListo}>
           {estudioExistente ? (
             <p className="rounded-2xl bg-[#e3f6fa] px-4 py-3 text-sm">Agregando archivos a <strong>{estudioExistente.tipo_estudio}</strong> de <strong>{estudioExistente.paciente_nombre}</strong>.</p>
@@ -459,31 +481,16 @@ export default function PortalEnvio({
           )}
         </Paso>
 
-        <Paso n={2} titulo="Clave de acceso" hecho={claveLista}>
-          <p className="text-sm text-[#48636b] lg:text-[15px]">El paciente ingresa con su DNI como usuario y contraseña<span className="lg:hidden">{dniClave ? <>: <strong className="font-mono text-[#0b1f26]">{dniClave}</strong></> : '.'}</span><span className="hidden lg:inline">. No hace falta crear ninguna.</span></p>
-          <div className="hidden space-y-4 pt-4 lg:block">
-            <Campo nombre="Contraseña del paciente"><input readOnly value={dniClave} placeholder="Se completa con el DNI" className={`font-mono ${entrada}`} /></Campo>
-            <button type="button" disabled={!dniClave} onClick={() => navigator.clipboard.writeText(dniClave)} className={`${pastillaW} w-full justify-center disabled:opacity-50`}><Copy className="h-4 w-4" aria-hidden /> Copiar clave</button>
-            <div className="border-t border-[#dbe9ec] pt-4">
-              <p className="mb-2 text-[15px] font-bold">Canales de notificación</p>
-              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#cdeaf1] bg-[#f4fbfc] p-4 text-[15px]">
-                <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#005d70]" />
-                Preparar el aviso con el enlace por correo y WhatsApp al terminar
-              </label>
-            </div>
-          </div>
-        </Paso>
-
-        <Paso n={3} titulo="Enviar estudios DICOM" sub="Seleccioná la modalidad y adjuntá la carpeta de cortes o el archivo comprimido." hecho={archivos.length > 0} className="lg:col-span-2">
-          <div className="lg:grid lg:grid-cols-2 lg:gap-6">
+        <Paso n={2} titulo="Enviar estudios DICOM" sub="Seleccioná la modalidad y adjuntá la carpeta de cortes o el archivo comprimido." hecho={archivos.length > 0}>
+          <div className="lg:space-y-5">
             <div>
               {!estudioExistente && (
                 <>
                   <p className="mb-2 hidden text-[15px] font-bold lg:block">Modalidad del estudio</p>
-                  <div role="group" aria-label="Tipo de estudio" className="mb-3 flex flex-wrap gap-2">
+                  <div role="group" aria-label="Tipo de estudio" className="mb-3 grid grid-cols-2 gap-2 xl:grid-cols-3">
                     {tipos.map((x) => (
                       <button key={x} type="button" title={x} onClick={() => setTipoEstudio(x)} aria-pressed={tipoEstudio === x} disabled={enviando}
-                        className={`h-11 rounded-full border px-4 text-sm font-bold lg:h-12 lg:px-5 ${tipoEstudio === x ? 'border-[#003642] bg-[#003642] text-white' : 'border-[#b5dfe8] bg-[#e3f6fa] text-[#00475a]'}`}>{corto(x)}</button>
+                        className={`min-h-11 rounded-2xl border px-3 py-2 text-sm font-bold leading-tight [overflow-wrap:anywhere] ${tipoEstudio === x ? 'border-[#003642] bg-[#003642] text-white' : 'border-[#b5dfe8] bg-[#e3f6fa] text-[#00475a]'}`}>{x}</button>
                     ))}
                   </div>
                   <div className="hidden pt-2 lg:block">
@@ -533,12 +540,13 @@ export default function PortalEnvio({
         )}
 
         {/* Resumen a la derecha en la web; en celular queda solo el botón al final */}
-        <aside aria-label="Resumen del envío" className="space-y-4 lg:col-span-2 lg:rounded-[20px] lg:border lg:border-[#cfe3e8] lg:bg-white lg:p-8 lg:shadow-sm xl:col-span-1 xl:col-start-3 xl:row-span-3 xl:row-start-1">
+        <aside aria-label="Resumen del envío" className="space-y-4 lg:col-span-2 lg:rounded-[20px] lg:border lg:border-[#cfe3e8] lg:bg-white lg:p-8 lg:shadow-sm">
           <div className="hidden space-y-4 lg:block">
             <div className="flex items-center justify-between border-b border-[#dbe9ec] pb-4">
               <h2 className="text-xl font-bold">Resumen del envío</h2>
               <span className="rounded-full border border-[#b5dfe8] bg-[#e3f6fa] px-3 py-1.5 text-sm font-bold text-[#00647a]">En vivo</span>
             </div>
+            <div className="grid items-start gap-6 lg:grid-cols-3">
             <ul className="space-y-3">
               {pasos.map(([clave, largo, hecho], n) => (
                 <li key={clave} className="flex items-center justify-between gap-3 rounded-full border border-[#dbe9ec] px-4 py-3 text-[15px] font-bold">{n + 1}. {largo} {marca(hecho)}</li>
@@ -562,7 +570,13 @@ export default function PortalEnvio({
                 </ul>
               </div>
             )}
+            </div>
           </div>
+
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-[#cdeaf1] bg-[#f4fbfc] p-4 text-sm lg:text-[15px]">
+            <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#005d70]" />
+            Avisar al paciente por correo y WhatsApp al terminar
+          </label>
 
           {(enviando || progreso > 0) && (
             <div aria-live="polite">

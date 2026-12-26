@@ -6,11 +6,15 @@ import { X } from 'lucide-react';
 /** Diálogo accesible: se cierra con Escape o tocando afuera, y en celulares sube desde abajo. */
 export default function Modal({ titulo, onClose, children }: { titulo: string; onClose: () => void; children: React.ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onClose);
 
+  useEffect(() => { cerrar.current = onClose; });
+
+  // Solo al abrir y al cerrar: si se repitiera en cada tecla, el campo perdería el foco
   useEffect(() => {
     const previo = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    if (!panel.current?.contains(document.activeElement)) panel.current?.focus();
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && cerrar.current();
     document.addEventListener('keydown', alTeclear);
     document.body.style.overflow = 'hidden';
     return () => {
@@ -18,7 +22,7 @@ export default function Modal({ titulo, onClose, children }: { titulo: string; o
       document.body.style.overflow = '';
       previo?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand-dark/50 p-0 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

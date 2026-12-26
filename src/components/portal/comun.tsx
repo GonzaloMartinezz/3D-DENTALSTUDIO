@@ -95,25 +95,20 @@ export function usePortal(estudios: Estudio[]) {
   return { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso };
 }
 
-// Los cuatro botones están siempre, tenga o no el paciente ese estudio cargado
-const CATEGORIAS = [
-  { nombre: 'Tomografía 3D CBCT', patron: /tomograf|cbct/i },
-  { nombre: 'Escaneo Intraoral 3D', patron: /escaneo|intraoral/i },
-  { nombre: 'Radiografía Panorámica', patron: /radiograf|panor/i },
-  { nombre: 'Plan de Tratamiento', patron: /plan|alineador/i },
-];
-
-// El cuarto botón se llama distinto en cada diseño
-export const botonesDe = (estudios: Estudio[], plan: string) => {
-  const categoria = (e: Estudio) => CATEGORIAS.findIndex((c) => c.patron.test(e.tipo_estudio));
+// Hay un botón por cada tipo de Configuración, tenga o no el paciente ese estudio cargado.
+// Los estudios de un tipo que ya no está en la lista (renombrado o quitado) van al final.
+export const botonesDe = (estudios: Estudio[], tipos: string[]) => {
+  const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   return [
-    ...CATEGORIAS.flatMap<{ nombre: string; estudio: Estudio | null }>((c, i) => {
-      const propios = estudios.filter((e) => categoria(e) === i);
-      return propios.length ? propios.map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })) : [{ nombre: i === 3 ? plan : c.nombre, estudio: null }];
+    ...tipos.flatMap<{ nombre: string; estudio: Estudio | null }>((tipo) => {
+      const propios = estudios.filter((e) => igual(e.tipo_estudio, tipo));
+      return propios.length ? propios.map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })) : [{ nombre: tipo, estudio: null }];
     }),
-    ...estudios.filter((e) => categoria(e) === -1).map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })),
+    ...estudios.filter((e) => !tipos.some((tipo) => igual(e.tipo_estudio, tipo))).map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })),
   ];
 };
+
+export const avisoPendientes = (n: number) => (n === 1 ? 'Tenés 1 estudio por ver' : `Tenés ${n} estudios por ver`);
 
 const VISTOS = 'estudios-vistos';
 const leerVistos = () => { try { return localStorage.getItem(VISTOS) ?? ''; } catch { return ''; } };

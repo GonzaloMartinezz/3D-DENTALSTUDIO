@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, BriefcaseMedical, Calendar, CircleCheck, CirclePlus, Clock, Download, Eye, FolderOpen, Loader2, LogOut, Maximize2, User } from 'lucide-react';
+import { ArrowLeft, Bell, BriefcaseMedical, Calendar, CircleCheck, CirclePlus, Clock, Download, Eye, FolderOpen, Loader2, LogOut, Maximize2, User } from 'lucide-react';
 import { Logo, Manija, mono, texto, titulo } from '@/components/movil/Base';
-import { Icono, botonesDe, conPuntos, fecha, imagenes, ir, marcarVisto, resumen, usePortal, useSinVer, visible } from '@/components/portal/comun';
+import { Icono, avisoPendientes, botonesDe, conPuntos, fecha, imagenes, ir, marcarVisto, resumen, usePortal, useSinVer, visible } from '@/components/portal/comun';
 import { fechaVencimiento } from '@/lib/retencion';
 import type { Estudio, Perfil } from '@/types';
 
@@ -14,12 +14,15 @@ const VisorDicom = dynamic(() => import('@/components/VisorDicom'), { ssr: false
 const volver = 'absolute left-4 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/20 text-white';
 const tarjeta = 'rounded-2xl border border-[#e3ebeb] bg-white shadow-sm';
 
-export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau 827' }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string }) {
+export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau 827', tipos }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string; tipos: string[] }) {
   const { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso } = usePortal(estudios);
 
   const [vacio, setVacio] = useState('');
   const { sinVer, pendientes } = useSinVer(estudios);
   const listo = estudio?.estado === 'Completado';
+  // Los que están por ver van primero; con muchos tipos se usan tres columnas para que entren en la pantalla
+  const botones = botonesDe(estudios, tipos).sort((a, b) => Number(!!b.estudio && sinVer(b.estudio)) - Number(!!a.estudio && sinVer(a.estudio)) || Number(!!b.estudio) - Number(!!a.estudio));
+  const tres = botones.length > 6;
   const dicom = estudio ? imagenes(estudio) : [];
   const archivoVisible = estudio && visible(estudio);
 
@@ -45,8 +48,8 @@ export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau
         </header>
       ) : (
         <header className="escalonado flex shrink-0 flex-col items-center pb-3 pt-9 text-center text-white [@media(max-height:780px)]:pb-3 [@media(max-height:780px)]:pt-4">
-          <Logo className="text-[47px] [@media(max-height:780px)]:text-[32px]" />
-          <p className="mt-5 text-[17px] font-semibold text-[#4cd6f5] [@media(max-height:780px)]:mt-3">Bienvenido/a,</p>
+          <Logo className={tres ? 'text-[24px]' : 'text-[34px] [@media(max-height:780px)]:text-[26px]'} />
+          <p className={tres ? 'sr-only' : 'mt-3 text-[15px] font-semibold text-[#4cd6f5] [@media(max-height:780px)]:mt-2'}>Bienvenido/a,</p>
           <h1 className={`${titulo.className} max-w-[90%] truncate text-2xl font-semibold`}>{perfil.nombre_completo}</h1>
           <p className={`${mono.className} mt-2 [@media(max-height:780px)]:mt-1 rounded-full border border-white/20 bg-black/25 px-3 py-1 text-xs font-bold`}>DNI {conPuntos(perfil.dni)}</p>
         </header>
@@ -131,25 +134,36 @@ export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau
             <>
               <div className="flex items-center justify-between">
                 <h2 className={`${titulo.className} text-[17px] font-semibold`}>Mis Estudios</h2>
-                <p className={`${mono.className} rounded-full bg-[#dde5e6] px-3 py-1 text-xs text-[#005e70]`}>{pendientes ? `${pendientes} para ver` : `${estudios.length} ${estudios.length === 1 ? 'archivo' : 'archivos'}`}</p>
+                <p className={`${mono.className} rounded-full bg-[#dde5e6] px-3 py-1 text-xs text-[#005e70]`}>{estudios.length} {estudios.length === 1 ? 'archivo' : 'archivos'}</p>
               </div>
-              <ul className="escalonado mt-4 grid grid-cols-2 gap-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:gap-2">
-                {botonesDe(estudios, 'Plan de Alineadores').map(({ nombre, estudio: e }, i) => (
-                  <li key={e?.id ?? nombre}>
-                    <button onClick={() => { if (!e) return setVacio(nombre); if (e.estado === 'Completado') marcarVisto(e.id); ir(`estudio-${e.id}`); }} className={`eleva flex h-full min-h-[149px] [@media(max-height:780px)]:min-h-0 [@media(max-height:780px)]:p-3 w-full flex-col justify-between rounded-2xl border p-4 text-left shadow-sm ${i === 0 ? 'border-[#4cc9e0] bg-[#f5fcfd]' : 'border-[#e3ebeb] bg-white'}`}>
-                      <span className="flex items-start justify-between text-[#005e70]">
-                        <span className="flex h-12 w-12 [@media(max-height:780px)]:h-9 [@media(max-height:780px)]:w-9 items-center justify-center rounded-[14px] bg-[#d9f4f8]"><Icono tipo={nombre} className="h-5 w-5" /></span>
-                        {e && sinVer(e)
-                          ? <span className="latido rounded-full bg-[#005e70] px-2.5 py-1 text-[11px] font-bold text-white">Para ver</span>
-                          : <ArrowRight aria-hidden className="mt-4 h-4 w-4" />}
-                      </span>
-                      <span>
-                        <span className="mt-4 [@media(max-height:780px)]:mt-2 block max-w-[8rem] text-[15px] font-semibold leading-snug">{nombre}</span>
-                        {e && e.estado !== 'Completado' && <span className="block text-xs text-neutral-600">En proceso</span>}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+              {pendientes > 0 && (
+                <p role="status" className="mt-3 flex items-center gap-2 rounded-2xl bg-[#003642] px-4 py-2.5 text-sm font-bold text-white">
+                  <Bell aria-hidden className="h-4 w-4 shrink-0 text-[#4cd6f5]" /> {avisoPendientes(pendientes)}
+                </p>
+              )}
+              <ul className={`escalonado mt-3 grid gap-2.5 ${tres ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {botones.map(({ nombre, estudio: e }) => {
+                  const porVer = !!e && sinVer(e);
+                  return (
+                    <li key={e?.id ?? nombre}>
+                      <button onClick={() => { if (!e) return setVacio(nombre); if (e.estado === 'Completado') marcarVisto(e.id); ir(`estudio-${e.id}`); }}
+                        className={`eleva relative flex h-full w-full flex-col justify-between rounded-2xl border text-left shadow-sm [@media(max-height:720px)]:min-h-[72px] ${tres ? 'min-h-[72px] gap-1 p-2' : 'min-h-[88px] gap-2 p-3'} ${porVer ? 'border-[#005e70] bg-[#e6f8fb] ring-2 ring-[#4cd6f5]' : e ? 'border-[#4cc9e0] bg-[#f5fcfd]' : 'border-[#e3ebeb] bg-white'}`}>
+                        <span className="flex items-start justify-between gap-1">
+                          <span className={`flex shrink-0 items-center justify-center rounded-xl bg-[#d9f4f8] text-[#005e70] ${tres ? 'h-7 w-7' : 'h-9 w-9'}`}><Icono tipo={nombre} className="h-[18px] w-[18px]" /></span>
+                          {porVer && (
+                            <span className="latido flex items-center gap-1 rounded-full bg-[#005e70] px-2 py-1 text-[11px] font-bold text-white">
+                              <Bell aria-hidden className="h-3 w-3" /><span className={tres ? 'sr-only' : ''}>Por ver</span>
+                            </span>
+                          )}
+                        </span>
+                        <span>
+                          <span className={`block hyphens-auto break-words font-semibold leading-tight ${tres ? 'text-[11px]' : 'text-[13px]'}`}>{nombre}</span>
+                          {e && <span className="block text-[11px] text-neutral-600">{e.estado === 'Completado' ? fecha(e.fecha_estudio) : 'En proceso'}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
               {vacio && <p role="status" className="aparece mt-3 rounded-2xl bg-white p-3 text-center text-sm text-neutral-700">Todavía no tenés {vacio} cargado. Cuando {clinica} lo suba, lo vas a ver acá.</p>}
               <Link href="/contacto" className="mt-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:h-11 flex h-[50px] items-center justify-center gap-3 rounded-full border border-[#b9cbce] bg-white text-sm font-semibold text-[#005e70]">

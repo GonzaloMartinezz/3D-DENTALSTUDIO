@@ -3,16 +3,15 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowRight, BriefcaseMedical, Calendar, CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, FilePen, Files, FolderOpen, IdCard, KeyRound, Loader2, LogOut, Mail, MapPin, Phone, ScanSearch, User } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Bell, BriefcaseMedical, Calendar, CalendarCheck, CircleCheck, Clock, Download, FilePen, Files, FolderOpen, IdCard, KeyRound, Loader2, LogOut, Mail, MapPin, Phone, ScanSearch, User } from 'lucide-react';
 import { Logo, Manija, mono, texto, titulo } from '@/components/movil/Base';
 import Escalada from '@/components/sitio/Escalada';
-import { Icono, botonesDe, conPuntos, fecha, imagenes, ir, marcarVisto, resumen, usePortal, useSinVer, visible } from '@/components/portal/comun';
+import { Icono, avisoPendientes, botonesDe, conPuntos, fecha, imagenes, ir, marcarVisto, resumen, usePortal, useSinVer, visible } from '@/components/portal/comun';
 import { fechaVencimiento } from '@/lib/retencion';
 import type { Estudio, Perfil } from '@/types';
 
 const VisorDicom = dynamic(() => import('@/components/VisorDicom'), { ssr: false });
 
-const POR_PAGINA = 4;
 const tarjeta = 'rounded-[28px] border border-[#dfe9ea] bg-white shadow-lg shadow-[#003642]/5';
 const celda = 'rounded-2xl border border-[#e0eaec] bg-[#f7fafb] p-4';
 const pastilla = `${mono.className} rounded-full bg-[#e6eef0] px-4 py-1.5 text-xs text-[#005e70]`;
@@ -28,15 +27,15 @@ function Dato({ icono: I, nombre, valor, chico }: { icono: typeof Calendar; nomb
   );
 }
 
-export default function PortalEscritorio({ perfil, estudios, clinica, sede = 'Rondeau 827' }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string }) {
+export default function PortalEscritorio({ perfil, estudios, clinica, sede = 'Rondeau 827', tipos }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string; tipos: string[] }) {
   const p = usePortal(estudios);
   const { estudio, enPerfil } = p;
-  const [pagina, setPagina] = useState(0);
   const [clave, setClave] = useState(false);
   const [vacio, setVacio] = useState('');
   const { sinVer, pendientes } = useSinVer(estudios);
-  const botones = botonesDe(estudios, 'Plan de Tratamiento');
-  const paginas = Math.ceil(botones.length / POR_PAGINA);
+  // Todos en una sola pantalla: más columnas cuantos más tipos haya; los que están por ver van primero
+  const botones = botonesDe(estudios, tipos).sort((a, b) => Number(!!b.estudio && sinVer(b.estudio)) - Number(!!a.estudio && sinVer(a.estudio)) || Number(!!b.estudio) - Number(!!a.estudio));
+  const columnas = botones.length <= 8 ? 'grid-cols-4' : botones.length <= 10 ? 'grid-cols-5' : 'grid-cols-6';
   const listo = estudio?.estado === 'Completado';
   const ancho = enPerfil ? 'w-[1024px]' : estudio ? 'w-[896px]' : 'w-[1092px]';
 
@@ -204,36 +203,36 @@ export default function PortalEscritorio({ perfil, estudios, clinica, sede = 'Ro
                       <h2 className={`${titulo.className} text-[32px] font-semibold leading-tight`}>Mis Estudios</h2>
                       <p className="text-sm text-neutral-600">Seleccioná un estudio para ver el detalle o descargar el archivo completo.</p>
                     </div>
-                    <p className={pastilla}>{pendientes ? `${pendientes} para ver` : `${estudios.length} ${estudios.length === 1 ? 'archivo' : 'archivos'}`}</p>
+                    <p className={pastilla}>{estudios.length} {estudios.length === 1 ? 'archivo' : 'archivos'}</p>
                   </div>
 
-                  <ul key={pagina} className="escalonado mt-6 grid grid-cols-4 gap-5">
-                    {botones.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map(({ nombre, estudio: e }) => (
-                      <li key={e?.id ?? nombre}>
-                        <button onClick={() => { if (!e) return setVacio(nombre); if (e.estado === 'Completado') marcarVisto(e.id); ir(`estudio-${e.id}`); }} className={`${tarjeta} eleva flex h-[203px] w-full flex-col justify-between p-6 text-left hover:border-[#4cc9e0]`}>
-                          <span className="flex w-full items-center justify-between gap-2">
-                            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={nombre} className="h-6 w-6" /></span>
-                            {e && sinVer(e)
-                              ? <span className="latido rounded-full bg-[#005e70] px-3 py-1.5 text-xs font-bold text-white">Para ver</span>
-                              : <span className={`${mono.className} truncate rounded-full bg-[#eaf1f2] px-3 py-1.5 text-xs text-[#005e70]`}>{!e ? 'Sin cargar' : e.estado === 'Completado' ? resumen(e) : 'En proceso'}</span>}
-                          </span>
-                          <span className="w-full">
-                            <span className="line-clamp-2 text-lg font-semibold leading-snug">{nombre}</span>
-                            <span className="mt-1 flex items-center justify-between text-sm text-neutral-600">{e ? fecha(e.fecha_estudio) : 'Todavía no disponible'} <ArrowRight aria-hidden className="h-4 w-4 text-[#005e70]" /></span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {vacio && <p role="status" className="aparece mt-4 text-center text-sm text-neutral-700">Todavía no tenés {vacio} cargado. Cuando {clinica} lo suba, lo vas a ver acá.</p>}
-
-                  {paginas > 1 && (
-                    <nav aria-label="Más estudios" className="mt-6 flex items-center justify-center gap-4">
-                      <button onClick={() => setPagina((n) => n - 1)} disabled={pagina === 0} aria-label="Estudios anteriores" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#005e70] text-white disabled:bg-neutral-300"><ChevronLeft className="h-5 w-5" /></button>
-                      <span aria-live="polite" className="text-sm font-bold">{pagina + 1} de {paginas}</span>
-                      <button onClick={() => setPagina((n) => n + 1)} disabled={pagina === paginas - 1} aria-label="Ver más estudios" className="flex h-11 w-11 items-center justify-center rounded-full bg-[#005e70] text-white disabled:bg-neutral-300"><ChevronRight className="h-5 w-5" /></button>
-                    </nav>
+                  {pendientes > 0 && (
+                    <p role="status" className="mt-4 flex items-center gap-3 rounded-2xl bg-[#003642] px-5 py-3 text-base font-bold text-white">
+                      <Bell aria-hidden className="h-5 w-5 text-[#4cd6f5]" /> {avisoPendientes(pendientes)}
+                    </p>
                   )}
+                  <ul className={`escalonado mt-4 grid max-h-[400px] gap-4 overflow-y-auto p-1 ${columnas}`}>
+                    {botones.map(({ nombre, estudio: e }) => {
+                      const porVer = !!e && sinVer(e);
+                      return (
+                        <li key={e?.id ?? nombre}>
+                          <button onClick={() => { if (!e) return setVacio(nombre); if (e.estado === 'Completado') marcarVisto(e.id); ir(`estudio-${e.id}`); }} className={`eleva flex h-full min-h-[140px] w-full flex-col justify-between gap-3 rounded-3xl border bg-white p-4 text-left shadow-lg shadow-[#003642]/5 hover:border-[#4cc9e0] ${porVer ? 'border-[#005e70] ring-2 ring-[#4cd6f5]' : 'border-[#dfe9ea]'}`}>
+                            <span className="flex w-full items-center justify-between gap-2">
+                              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={nombre} className="h-5 w-5" /></span>
+                              {porVer
+                                ? <span className="latido flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#005e70] px-3 py-1.5 text-xs font-bold text-white"><Bell aria-hidden className="h-3.5 w-3.5" /> Por ver</span>
+                                : <ArrowRight aria-hidden className="h-4 w-4 text-[#005e70]" />}
+                            </span>
+                            <span className="w-full">
+                              <span className="line-clamp-2 text-base font-semibold leading-snug [overflow-wrap:anywhere]">{nombre}</span>
+                              <span className="mt-0.5 block truncate text-[13px] text-neutral-600">{!e ? 'Sin cargar' : e.estado === 'Completado' ? fecha(e.fecha_estudio) : 'En proceso'}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {vacio && <p role="status" className="aparece mt-3 text-center text-sm text-neutral-700">Todavía no tenés {vacio} cargado. Cuando {clinica} lo suba, lo vas a ver acá.</p>}
                 </div>
               )}
             </div>
