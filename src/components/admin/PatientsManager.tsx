@@ -3,26 +3,29 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Copy, KeyRound, Pencil, Send, UserPlus, Users } from 'lucide-react';
+import { Copy, KeyRound, Send, UserPlus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import Paginacion from '@/components/Paginacion';
 import Modal from '@/components/admin/Modal';
 import Buscador from '@/components/admin/Buscador';
-import { btnIcono, btnPrimario, btnSecundario, campo, etiqueta, formatearFecha, tarjeta, Vacio } from '@/components/admin/ui';
+import { BarraEspacio, botonW, btnPrimario, btnSecundario, campo, celdaW, chipM, conPuntos, encabezadoW, etiqueta, formatearBytes, tarjetaM, tarjetaW } from '@/components/admin/ui';
 import type { Perfil } from '@/types';
 
-export type PacienteFila = Perfil & { estudios: { count: number }[] };
+export type PacienteFila = Perfil & { estudios: { archivos: { tamano_bytes: number | null }[] }[] };
+
+const bytesDe = (p: PacienteFila) => p.estudios.flatMap((e) => e.archivos).reduce((acc, a) => acc + (a.tamano_bytes ?? 0), 0);
 interface Credencial { nombre: string; dni: string; password: string }
 
-export default function PatientsManager({ pacientes, total, pagina, porPagina, q }: { pacientes: PacienteFila[]; total: number; pagina: number; porPagina: number; q: string }) {
+export default function PatientsManager({ abrirNuevo = false, accesos = {}, pacientes, total, pagina, porPagina, q }: { abrirNuevo?: boolean; accesos?: Record<string, string>; pacientes: PacienteFila[]; total: number; pagina: number; porPagina: number; q: string }) {
   const router = useRouter();
-  const [modal, setModal] = useState<'nuevo' | null>(null);
+  const [modal, setModal] = useState<'nuevo' | null>(abrirNuevo ? 'nuevo' : null);
+  const mayor = Math.max(1, ...pacientes.map(bytesDe));
   const [editando, setEditando] = useState<PacienteFila | null>(null);
   const [credencial, setCredencial] = useState<Credencial | null>(null);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  const cerrar = () => { setModal(null); setEditando(null); setError(''); };
+  const cerrar = () => { setModal(null); setEditando(null); setError(''); if (abrirNuevo) router.replace('/admin/pacientes'); };
 
   const crear = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -75,67 +78,69 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
     setCredencial({ nombre: p.nombre_completo, dni: p.dni, password: json.password });
   };
 
-  const copiar = () => credencial && navigator.clipboard.writeText(`Portal 3D Dental\nUsuario (DNI): ${credencial.dni}\nContraseña: ${credencial.password}`);
-
-  const acciones = (p: PacienteFila) => (
-    <div className="flex items-center justify-end gap-1">
-      <Link href={`/admin/portal?dni=${p.dni}`} title="Enviar un estudio" aria-label={`Enviar estudio a ${p.nombre_completo}`} className={btnIcono}><Send className="h-4 w-4" /></Link>
-      <button onClick={() => { setError(''); setEditando(p); }} title="Editar datos" aria-label={`Editar ${p.nombre_completo}`} className={btnIcono}><Pencil className="h-4 w-4" /></button>
-      <button onClick={() => nuevaClave(p)} title="Restablecer contraseña al DNI" aria-label={`Restablecer contraseña de ${p.nombre_completo}`} className={btnIcono}><KeyRound className="h-4 w-4" /></button>
-    </div>
-  );
+  const copiar = () => credencial && navigator.clipboard.writeText(`3D Dental Studio\nUsuario (DNI): ${credencial.dni}\nContraseña: ${credencial.password}`);
 
   return (
     <>
-      <div className={tarjeta}>
-        <div className="flex flex-col gap-3 border-b border-brand-brown/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <Buscador valor={q} placeholder="Buscar por nombre o DNI…" />
-          <button onClick={() => { setError(''); setModal('nuevo'); }} className={btnPrimario}><UserPlus className="h-4 w-4" /> Nuevo paciente</button>
-        </div>
+      <div className="space-y-3 lg:hidden">
+        <Buscador valor={q} placeholder="Buscar por nombre o DNI…" />
+        {pacientes.length === 0 && <p className={`${tarjetaM} p-6 text-center text-sm text-[#48636b]`}>{q ? 'Sin resultados. Probá con otro nombre o DNI.' : 'Todavía no hay pacientes. Tocá "Nuevo" para registrar al primero.'}</p>}
+        <ul className="escalonado space-y-3">
+          {pacientes.map((p) => (
+            <li key={p.id} className={`${tarjetaM} p-4`}>
+              <div className="flex items-start justify-between gap-2">
+                <button onClick={() => { setError(''); setEditando(p); }} aria-label={`Editar ${p.nombre_completo}`} className="min-w-0 text-left">
+                  <span className="block truncate text-lg font-bold leading-tight">{p.nombre_completo}</span>
+                  <span className="block font-mono text-sm text-[#48636b]">DNI {Number(p.dni) ? Number(p.dni).toLocaleString('es-AR') : p.dni}</span>
+                </button>
+                <span className={chipM}>{p.estudios.length} {p.estudios.length === 1 ? 'estudio' : 'estudios'}</span>
+              </div>
+              <div className="mt-3 flex items-end gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between text-sm"><span className="text-[#48636b]">Almacenamiento</span><span className="font-mono font-bold">{formatearBytes(bytesDe(p))}</span></div>
+                  <div aria-hidden className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#dcf0f4]"><div className="h-full rounded-full bg-[linear-gradient(90deg,#003642,#4cd6f5)]" style={{ width: `${(bytesDe(p) / mayor) * 100}%` }} /></div>
+                </div>
+                <Link href={`/admin/portal?dni=${p.dni}`} aria-label={`Enviar estudio a ${p.nombre_completo}`} className="flex h-11 items-center rounded-full bg-[#003642] px-5 text-sm font-bold text-white active:scale-95">Enviar</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Paginacion pagina={pagina} total={total} porPagina={porPagina} />
+      </div>
 
+      <div className={`hidden min-h-96 p-8 lg:block ${tarjetaW}`}>
         {pacientes.length === 0 ? (
-          <Vacio
-            icono={<Users className="h-8 w-8" />}
-            titulo={q ? 'Sin resultados' : 'Todavía no hay pacientes'}
-            texto={q ? 'Probá con otro nombre o DNI.' : 'Registrá al primero para poder enviarle estudios.'}
-            accion={!q && <button onClick={() => setModal('nuevo')} className={btnPrimario}><UserPlus className="h-4 w-4" /> Nuevo paciente</button>}
-          />
+          <p className="py-10 text-center text-[#48636b]">{q ? 'Sin resultados. Probá con otro nombre o DNI.' : 'Todavía no hay pacientes. Se crean solos al enviar el primer estudio.'}</p>
         ) : (
-          <>
-            {/* Tabla en pantallas medianas y grandes */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-brand-beige/30 text-xs font-bold uppercase tracking-wider text-brand-dark/50">
-                  <tr><th className="px-5 py-3">Paciente</th><th className="px-5 py-3">DNI</th><th className="px-5 py-3">Estudios</th><th className="px-5 py-3">Alta</th><th className="px-5 py-3 text-right">Acciones</th></tr>
-                </thead>
-                <tbody className="divide-y divide-brand-brown/10">
-                  {pacientes.map((p) => (
-                    <tr key={p.id} className="hover:bg-brand-beige/20">
-                      <td className="px-5 py-3"><div className="font-bold text-brand-dark">{p.nombre_completo}</div><div className="text-xs text-brand-dark/50">{p.email_contacto || p.telefono || 'Sin contacto'}</div></td>
-                      <td className="px-5 py-3 font-mono text-xs">{p.dni}</td>
-                      <td className="px-5 py-3">{p.estudios?.[0]?.count ?? 0}</td>
-                      <td className="px-5 py-3 text-brand-dark/60">{formatearFecha(p.creado_en)}</td>
-                      <td className="px-5 py-3">{acciones(p)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Tarjetas en celulares */}
-            <ul className="divide-y divide-brand-brown/10 md:hidden">
+          <table className="w-full">
+            <thead className="border-b border-[#dbe9ec]">
+              <tr><th className={encabezadoW}>Paciente</th><th className={encabezadoW}>DNI</th><th className={encabezadoW}>Estudios</th><th className={encabezadoW}>Almacenamiento</th><th className={encabezadoW}>Último acceso</th><th className={`${encabezadoW} !text-right`}>Acciones</th></tr>
+            </thead>
+            <tbody className="divide-y divide-[#eaf2f4]">
               {pacientes.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-bold">{p.nombre_completo}</div>
-                    <div className="text-xs text-brand-dark/50">DNI {p.dni} · {p.estudios?.[0]?.count ?? 0} estudio(s)</div>
-                  </div>
-                  {acciones(p)}
-                </li>
+                <tr key={p.id}>
+                  <td className={celdaW}>
+                    <button onClick={() => { setError(''); setEditando(p); }} title="Editar datos" className="text-left">
+                      <span className="block text-lg font-bold hover:underline">{p.nombre_completo}</span>
+                      <span className="block text-sm text-[#48636b]">{p.email_contacto ?? p.telefono ?? 'Sin contacto'}</span>
+                    </button>
+                  </td>
+                  <td className={`${celdaW} font-mono text-[15px] font-bold`}>{conPuntos(p.dni)}</td>
+                  <td className={celdaW}><span className="whitespace-nowrap rounded-full border border-[#b5dfe8] bg-[#e3f6fa] px-4 py-2 text-[15px] font-bold text-[#00647a]">{p.estudios.length} {p.estudios.length === 1 ? 'estudio' : 'estudios'}</span></td>
+                  <td className={celdaW}><BarraEspacio bytes={bytesDe(p)} mayor={mayor} /></td>
+                  <td className={`${celdaW} whitespace-nowrap text-[15px] text-[#48636b]`}>{accesos[p.id] ?? 'Sin ingresos'}</td>
+                  <td className={celdaW}>
+                    <div className="flex items-center justify-end gap-2.5">
+                      <Link href={`/admin/portal?dni=${p.dni}`} aria-label={`Enviar estudio a ${p.nombre_completo}`} className={botonW}><Send className="h-4 w-4" aria-hidden /> Enviar</Link>
+                      <button onClick={() => nuevaClave(p)} title="Restablecer contraseña al DNI" aria-label={`Restablecer contraseña de ${p.nombre_completo}`} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#cfe3e8] text-[#00647a] hover:bg-[#e3f6fa]"><KeyRound className="h-4 w-4" aria-hidden /></button>
+                    </div>
+                  </td>
+                </tr>
               ))}
-            </ul>
-          </>
+            </tbody>
+          </table>
         )}
+        <button onClick={() => { setError(''); setModal('nuevo'); }} className="mt-4 inline-flex items-center gap-2 py-2 font-bold text-[#00647a] hover:underline"><UserPlus className="h-4 w-4" aria-hidden /> Nuevo paciente sin estudio</button>
         <Paginacion pagina={pagina} total={total} porPagina={porPagina} />
       </div>
 
@@ -167,7 +172,8 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
               <div><label className={etiqueta} htmlFor="ep-tel">Teléfono</label><input id="ep-tel" name="telefono" defaultValue={editando.telefono ?? ''} className={campo} /></div>
             </div>
             {error && <p role="alert" className="text-sm font-bold text-red-600">{error}</p>}
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button type="button" onClick={() => { const p = editando; cerrar(); void nuevaClave(p); }} className={`${btnSecundario} lg:hidden`}><KeyRound className="h-4 w-4" /> Restablecer clave</button>
               <button type="button" onClick={cerrar} className={btnSecundario}>Cancelar</button>
               <button type="submit" disabled={enviando} className={btnPrimario}>{enviando ? 'Guardando…' : 'Guardar cambios'}</button>
             </div>

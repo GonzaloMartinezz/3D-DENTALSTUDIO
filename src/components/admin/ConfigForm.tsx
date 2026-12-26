@@ -3,26 +3,16 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Plus, ShieldCheck, X } from 'lucide-react';
+import { BellRing, Building2, LogOut, Plus, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Config } from '@/lib/config';
-import { btnPrimario, btnSecundario, campo, etiqueta, tarjeta } from '@/components/admin/ui';
+import { titulo } from '@/components/movil/Base';
+import { botonW, btnSecundario, CabeceraWeb } from '@/components/admin/ui';
 
 export interface EventoActividad { id: number; accion: string; entidad: string; creado_en: string; usuario: { nombre_completo: string } | null }
 
 const ACCIONES: Record<string, string> = { INSERT: 'Alta', UPDATE: 'Cambio', DELETE: 'Baja' };
 const ENTIDADES: Record<string, string> = { estudios: 'estudio', estudio_archivos: 'archivo', perfiles: 'perfil', configuracion: 'configuración' };
-
-function Seccion({ titulo, descripcion, children }: { titulo: string; descripcion?: string; children: React.ReactNode }) {
-  return (
-    <section className={`${tarjeta} p-5 sm:p-6`}>
-      <h2 className="text-lg font-bold text-brand-brown">{titulo}</h2>
-      {descripcion && <p className="mb-4 mt-0.5 text-sm text-brand-dark/60">{descripcion}</p>}
-      {!descripcion && <div className="mb-4" />}
-      {children}
-    </section>
-  );
-}
 
 export default function ConfigForm({ config, actividad }: { config: Config; actividad: EventoActividad[] }) {
   const router = useRouter();
@@ -71,76 +61,108 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
     router.refresh();
   };
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-      <form onSubmit={guardar} className="space-y-6 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
-        <Seccion titulo="Datos de la clínica" descripcion="Se muestran en el panel y en el portal de los pacientes.">
-          <div className="space-y-3">
-            <div><label className={etiqueta} htmlFor="c-nombre">Nombre de la clínica</label><input id="c-nombre" value={cfg.nombre_clinica} onChange={(e) => setCfg({ ...cfg, nombre_clinica: e.target.value })} required maxLength={60} className={campo} /></div>
-            <div><label className={etiqueta} htmlFor="c-tel">Teléfono de contacto</label><input id="c-tel" value={cfg.telefono_contacto} onChange={(e) => setCfg({ ...cfg, telefono_contacto: e.target.value })} maxLength={40} className={campo} placeholder="Para que el paciente consulte dudas" /></div>
-            <div><label className={etiqueta} htmlFor="c-msg">Mensaje de bienvenida del portal</label><textarea id="c-msg" value={cfg.mensaje_portal} onChange={(e) => setCfg({ ...cfg, mensaje_portal: e.target.value })} maxLength={240} rows={3} className={campo} /></div>
-          </div>
-        </Seccion>
+  const salir = async () => {
+    await createClient().auth.signOut();
+    router.replace('/login');
+    router.refresh();
+  };
 
-        <Seccion titulo="Estudios" descripcion="Opciones que aparecen al enviar un estudio.">
-          <div className="space-y-4">
+  const entrada = 'h-12 w-full rounded-full border border-[#b5dfe8] bg-[#f4fbfc] px-4 text-base text-[#0b1f26] focus:border-[#005d70] focus:outline-none focus:ring-2 focus:ring-[#4cd6f5] lg:h-14 lg:px-5';
+  const bloque = 'rounded-2xl border border-[#cfe3e8] bg-white p-5 shadow-sm lg:rounded-[20px] lg:p-8';
+  const plegable = 'rounded-2xl border border-[#cfe3e8] bg-white px-5 lg:px-8';
+  const resumenPlegable = 'cursor-pointer py-4 text-sm font-bold text-[#00475a]';
+  const encabezado = `${titulo.className} mb-4 flex items-center gap-3 text-base font-semibold lg:text-2xl`;
+  const avisos = [
+    { k: 'aviso_email', corto: 'Enviar aviso por correo', nombre: 'Aviso por correo electrónico', detalle: 'Dejar listo el correo con el enlace al terminar un envío.' },
+    { k: 'aviso_whatsapp', corto: 'Enviar aviso por WhatsApp', nombre: 'Aviso por WhatsApp', detalle: 'Dejar listo el mensaje cuando el estudio está disponible.' },
+    { k: 'confirmar_descarga', corto: '', nombre: 'Confirmación de descarga', detalle: 'Registrar en el resumen cuando el paciente descarga.' },
+  ] as const;
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4 lg:max-w-none lg:space-y-7">
+      <CabeceraWeb titulo="Configuración del Estudio" sub="Preferencias generales de la clínica y notificaciones de envío DICOM.">
+        {mensaje && <p role="status" className={`font-bold ${mensaje.ok ? 'text-green-700' : 'text-red-700'}`}>{mensaje.texto}</p>}
+        <button type="submit" form="form-config" disabled={guardando} className={`${botonW} !h-14 !px-8`}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
+      </CabeceraWeb>
+
+      <form id="form-config" onSubmit={guardar} className="space-y-4 lg:space-y-6">
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
+          <section className={bloque}>
+            <h2 className={encabezado}><Building2 className="hidden h-6 w-6 text-[#00647a] lg:block" aria-hidden /> Datos de la clínica</h2>
+            <label className="block text-sm font-bold">Nombre visible en el portal<input value={cfg.nombre_clinica} onChange={(e) => setCfg({ ...cfg, nombre_clinica: e.target.value })} required maxLength={60} className={`mt-1.5 font-normal ${entrada}`} /></label>
+            <label className="mt-3 block text-sm font-bold lg:mt-5">Dirección<input value={cfg.direccion} onChange={(e) => setCfg({ ...cfg, direccion: e.target.value })} required maxLength={80} className={`mt-1.5 font-normal ${entrada}`} /></label>
+            <label className="mt-5 hidden text-sm font-bold lg:block">Correo de contacto<input type="email" value={cfg.email_contacto} onChange={(e) => setCfg({ ...cfg, email_contacto: e.target.value })} maxLength={80} placeholder="Se incluye en el aviso al paciente" className={`mt-1.5 font-normal ${entrada}`} /></label>
+          </section>
+
+          <section className={bloque}>
+            <h2 className={encabezado}><BellRing className="hidden h-6 w-6 text-[#00647a] lg:block" aria-hidden /> Notificaciones</h2>
+            <div className="lg:space-y-4">
+              {avisos.map((a) => (
+                <label key={a.k} className={`min-h-12 cursor-pointer items-center justify-between gap-3 lg:rounded-2xl lg:border lg:border-[#dbe9ec] lg:p-5 ${a.corto ? 'flex' : 'hidden lg:flex'}`}>
+                  <span>
+                    <span className="text-sm font-medium lg:hidden">{a.corto}</span>
+                    <span className="hidden text-base font-bold lg:block">{a.nombre}</span>
+                    <span className="hidden text-[15px] text-[#48636b] lg:block">{a.detalle}</span>
+                  </span>
+                  <input type="checkbox" checked={cfg[a.k]} onChange={(e) => setCfg({ ...cfg, [a.k]: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#005d55]" />
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-[#48636b]">Los avisos no salen solos: al terminar un envío aparece el botón con el mensaje ya escrito.</p>
+          </section>
+        </div>
+
+        <details className={plegable}>
+          <summary className={resumenPlegable}>Más opciones del portal y los estudios</summary>
+          <div className="space-y-3 pb-5">
+            <label className="block text-sm font-bold">Teléfono de contacto<input value={cfg.telefono_contacto} onChange={(e) => setCfg({ ...cfg, telefono_contacto: e.target.value })} maxLength={40} className={`mt-1 font-normal ${entrada}`} /></label>
+            <label className="block text-sm font-bold">Mensaje del portal<textarea value={cfg.mensaje_portal} onChange={(e) => setCfg({ ...cfg, mensaje_portal: e.target.value })} maxLength={240} rows={3} className="mt-1 w-full rounded-2xl border border-[#b5dfe8] bg-[#f4fbfc] p-4 text-base font-normal focus:outline-none focus:ring-2 focus:ring-[#4cd6f5]" /></label>
             <div>
-              <span className={etiqueta}>Tipos de estudio</span>
-              <ul className="flex flex-wrap gap-2">
+              <p className="text-sm font-bold">Tipos de estudio</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
                 {cfg.tipos_estudio.map((t) => (
-                  <li key={t} className="inline-flex items-center gap-1 rounded-full bg-brand-beige/60 py-1 pl-3 pr-1 text-sm font-medium">
-                    {t}
-                    <button type="button" onClick={() => setCfg({ ...cfg, tipos_estudio: cfg.tipos_estudio.filter((x) => x !== t) })} aria-label={`Quitar ${t}`} className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark/50 hover:bg-white hover:text-red-600"><X className="h-3.5 w-3.5" /></button>
+                  <li key={t} className="flex items-center rounded-full bg-[#e3f6fa] pl-3 text-sm">{t}
+                    <button type="button" onClick={() => setCfg({ ...cfg, tipos_estudio: cfg.tipos_estudio.filter((x) => x !== t) })} aria-label={`Quitar ${t}`} className="flex h-10 w-10 items-center justify-center"><X className="h-4 w-4" /></button>
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 flex gap-2">
-                <input value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarTipo(); } }} placeholder="Nuevo tipo de estudio…" maxLength={60} aria-label="Nuevo tipo de estudio" className={campo} />
-                <button type="button" onClick={agregarTipo} className={btnSecundario} aria-label="Agregar tipo"><Plus className="h-4 w-4" /></button>
+              <div className="mt-2 flex gap-2">
+                <input value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarTipo(); } }} placeholder="Nuevo tipo…" maxLength={60} aria-label="Nuevo tipo de estudio" className={entrada} />
+                <button type="button" onClick={agregarTipo} aria-label="Agregar tipo" className={btnSecundario}><Plus className="h-4 w-4" /></button>
               </div>
             </div>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-brand-beige/30 p-3 text-sm">
-              <input type="checkbox" checked={cfg.publicar_por_defecto} onChange={(e) => setCfg({ ...cfg, publicar_por_defecto: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[#0B4A6F]" />
-              <span><strong>Publicar automáticamente al enviar</strong><br /><span className="text-brand-dark/60">Si lo desmarcás, los estudios quedan ocultos hasta que los publiques a mano.</span></span>
+            <label className="flex min-h-12 items-center justify-between gap-3 text-sm font-medium">Publicar al enviar
+              <input type="checkbox" checked={cfg.publicar_por_defecto} onChange={(e) => setCfg({ ...cfg, publicar_por_defecto: e.target.checked })} className="h-5 w-5 accent-[#005d70]" />
             </label>
           </div>
-        </Seccion>
+        </details>
 
-        <div className="lg:col-span-2 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={guardando} className={btnPrimario}><Check className="h-4 w-4" /> {guardando ? 'Guardando…' : 'Guardar configuración'}</button>
-          {mensaje && <span role="status" className={`text-sm font-bold ${mensaje.ok ? 'text-green-700' : 'text-red-600'}`}>{mensaje.texto}</span>}
-        </div>
+        <button type="submit" disabled={guardando} className="boton-vivo flex min-h-14 w-full lg:hidden items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(120deg,#003642,#005d70)] text-base font-bold text-white shadow-lg disabled:opacity-50">{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
+        {mensaje && <p role="status" className={`text-center text-sm font-bold lg:hidden ${mensaje.ok ? 'text-green-700' : 'text-red-700'}`}>{mensaje.texto}</p>}
       </form>
 
-      <Seccion titulo="Seguridad de tu cuenta">
-        <div className="mb-4 flex items-center gap-3 rounded-xl bg-green-50 p-3 text-sm text-green-900">
-          <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden /> Verificación en dos pasos activa en esta sesión.
-        </div>
-        <form onSubmit={cambiarClave} className="space-y-3">
-          <div><label className={etiqueta} htmlFor="s-clave">Nueva contraseña</label><input id="s-clave" type="password" minLength={10} required autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} className={campo} placeholder="Mínimo 10 caracteres" /></div>
-          <div className="flex flex-wrap items-center gap-3">
+      <details className={plegable}>
+        <summary className={resumenPlegable}>Mi cuenta y actividad</summary>
+        <div className="space-y-4 pb-5">
+          <form onSubmit={cambiarClave} className="space-y-2">
+            <input type="password" aria-label="Nueva contraseña" minLength={10} required autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} className={entrada} placeholder="Nueva contraseña (mínimo 10)" />
             <button type="submit" className={btnSecundario}>Cambiar contraseña</button>
-            {mensajeClave && <span role="status" className={`text-sm font-bold ${mensajeClave.ok ? 'text-green-700' : 'text-red-600'}`}>{mensajeClave.texto}</span>}
-          </div>
-        </form>
-        <button type="button" onClick={cerrarEnTodos} className="mt-5 text-sm font-bold text-red-600 underline">Cerrar sesión en todos los dispositivos</button>
-      </Seccion>
-
-      <Seccion titulo="Actividad reciente" descripcion="Los últimos cambios hechos en el sistema.">
-        {actividad.length === 0 ? (
-          <p className="text-sm text-brand-dark/50">Todavía no hay actividad.</p>
-        ) : (
-          <ul className="divide-y divide-brand-brown/10">
+            {mensajeClave && <p role="status" className={`text-sm font-bold ${mensajeClave.ok ? 'text-green-700' : 'text-red-700'}`}>{mensajeClave.texto}</p>}
+          </form>
+          <ul className="divide-y divide-[#e3eef1]">
             {actividad.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                <span><strong>{ACCIONES[a.accion] ?? a.accion}</strong> de {ENTIDADES[a.entidad] ?? a.entidad}<span className="text-brand-dark/50"> · {a.usuario?.nombre_completo ?? 'Sistema'}</span></span>
-                <time className="whitespace-nowrap text-xs text-brand-dark/50" dateTime={a.creado_en}>{new Date(a.creado_en).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}</time>
+              <li key={a.id} className="flex justify-between gap-3 py-2 text-sm">
+                <span>{ACCIONES[a.accion] ?? a.accion} de {ENTIDADES[a.entidad] ?? a.entidad}</span>
+                <time className="whitespace-nowrap text-xs text-[#48636b]" dateTime={a.creado_en}>{new Date(a.creado_en).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}</time>
               </li>
             ))}
           </ul>
-        )}
-        <Link href="/admin/actividad" className="mt-3 inline-block text-sm font-bold text-brand-brown underline">Ver historial completo</Link>
-      </Seccion>
+          <Link href="/admin/actividad" className="block text-sm font-bold text-[#00647a] underline">Ver historial completo</Link>
+          <button type="button" onClick={cerrarEnTodos} className="text-sm font-bold text-red-700 underline">Cerrar sesión en todos los dispositivos</button>
+        </div>
+      </details>
+
+      <button type="button" onClick={salir} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#cfe3e8] bg-white text-sm font-bold text-red-700"><LogOut className="h-4 w-4" aria-hidden /> Cerrar sesión</button>
     </div>
   );
 }

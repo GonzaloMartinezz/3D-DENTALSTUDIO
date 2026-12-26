@@ -7,6 +7,11 @@ export interface Config {
   mensaje_portal: string;
   tipos_estudio: string[];
   publicar_por_defecto: boolean;
+  direccion: string;
+  aviso_email: boolean;
+  aviso_whatsapp: boolean;
+  email_contacto: string;
+  confirmar_descarga: boolean;
 }
 
 export const CONFIG_DEFECTO: Config = {
@@ -15,6 +20,11 @@ export const CONFIG_DEFECTO: Config = {
   mensaje_portal: 'Acá vas a encontrar tus estudios para descargarlos cuando quieras.',
   tipos_estudio: [...TIPOS_ESTUDIO],
   publicar_por_defecto: true,
+  direccion: 'Rondeau 827 · Tucumán',
+  aviso_email: true,
+  aviso_whatsapp: true,
+  email_contacto: '',
+  confirmar_descarga: true,
 };
 
 /** Lee la tabla `configuracion` y completa con valores por defecto lo que falte. */
@@ -30,5 +40,10 @@ export async function getConfig(supabase: SupabaseClient): Promise<Config> {
     mensaje_portal: String(cfg.mensaje_portal ?? ''),
     tipos_estudio: tipos.length ? tipos : CONFIG_DEFECTO.tipos_estudio,
     publicar_por_defecto: cfg.publicar_por_defecto !== false,
+    direccion: String(cfg.direccion ?? CONFIG_DEFECTO.direccion),
+    aviso_email: cfg.aviso_email !== false,
+    aviso_whatsapp: cfg.aviso_whatsapp !== false,
+    email_contacto: String(cfg.email_contacto ?? ''),
+    confirmar_descarga: cfg.confirmar_descarga !== false,
   };
 }

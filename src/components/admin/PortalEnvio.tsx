@@ -1,16 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
 import * as tus from 'tus-js-client';
-import { AlertTriangle, CheckCircle2, Copy, File as FileIcon, Loader2, Mail, Search, Send, UploadCloud, UserCheck, UserPlus, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, Copy, File as FileIcon, Loader2, Mail, Send, UploadCloud, UserCheck, X } from 'lucide-react';
 import { comprimirCarpeta, vieneDeCarpeta } from '@/lib/comprimir';
 import { createClient } from '@/lib/supabase/client';
 import { SUPABASE_URL } from '@/lib/supabase/env';
 import { BUCKET_ESTUDIOS, dniValido, nombreArchivoSeguro, normalizarDni } from '@/lib/constants';
-import { btnPrimario, btnSecundario, campo, etiqueta, formatearBytes, tarjeta } from '@/components/admin/ui';
+import { btnPrimario, btnSecundario, CabeceraWeb, formatearBytes, pastillaW, tarjeta } from '@/components/admin/ui';
 import type { Perfil } from '@/types';
 
 const MAX_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB por archivo
@@ -24,17 +25,31 @@ export interface EstudioExistente { id: string; paciente_id: string; paciente_no
 interface Credencial { nombre: string; dni: string; password: string }
 interface Resultado { paciente: string; tipo: string; archivos: number; bytes: number; publicado: boolean }
 
-function Paso({ n, titulo, hecho, children }: { n: number; titulo: string; hecho?: boolean; children: React.ReactNode }) {
+const sinSuscripcion = () => () => {};
+
+function Paso({ n, titulo, sub, hecho, className = '', children }: { n: number; titulo: string; sub?: string; hecho?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <section className={`${tarjeta} p-5 sm:p-6`}>
-      <h2 className="mb-4 flex items-center gap-3 text-lg font-bold text-brand-brown">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-black ${hecho ? 'bg-green-600 text-white' : 'bg-brand-brown text-white'}`}>
-          {hecho ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : n}
-        </span>
-        {titulo}
-      </h2>
+    <section className={`rounded-2xl border bg-white p-4 shadow-sm lg:rounded-[20px] lg:p-8 ${hecho ? 'border-[#8fd3e3]' : 'border-[#cfe3e8]'} ${className}`}>
+      <div className="mb-3 flex items-center gap-3 lg:mb-5 lg:gap-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#005d70] text-sm font-bold text-white lg:h-11 lg:w-11 lg:text-base">{n}</span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold lg:text-xl">{titulo}</h2>
+          {sub && <p className="hidden text-[15px] text-[#48636b] lg:block">{sub}</p>}
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${hecho ? 'bg-[#d9f4f8] text-[#00475a]' : 'bg-[#eef2f3] text-[#48636b]'}`}>{hecho ? 'Listo' : 'Pendiente'}</span>
+      </div>
       {children}
     </section>
+  );
+}
+
+/** En la web el nombre del campo se ve; en celular queda el texto de ayuda dentro. */
+function Campo({ nombre, children }: { nombre: string; children: React.ReactNode }) {
+  return (
+    <label className="block min-w-0">
+      <span className="sr-only lg:not-sr-only lg:mb-1.5 lg:block lg:text-[15px] lg:font-bold">{nombre}</span>
+      {children}
+    </label>
   );
 }
 
@@ -43,11 +58,19 @@ export default function PortalEnvio({
   publicarPorDefecto,
   dniInicial = '',
   estudioExistente,
+  avisoEmail = true,
+  avisoWhatsapp = true,
+  emailClinica = '',
+  ultimos = [],
 }: {
   tipos: string[];
   publicarPorDefecto: boolean;
   dniInicial?: string;
   estudioExistente?: EstudioExistente;
+  avisoEmail?: boolean;
+  avisoWhatsapp?: boolean;
+  emailClinica?: string;
+  ultimos?: { id: string; nombre: string; tipo: string; cuando: string }[];
 }) {
   const router = useRouter();
 
@@ -60,7 +83,9 @@ export default function PortalEnvio({
   const [textoNombre, setTextoNombre] = useState('');
   const [sugeridos, setSugeridos] = useState<PacienteMin[]>([]);
   const [nuevo, setNuevo] = useState({ nombre: '', email: '', telefono: '' });
-  const [creando, setCreando] = useState(false);
+  const [modo, setModo] = useState<'nuevo' | 'existente'>(dniInicial ? 'existente' : 'nuevo');
+  // La cabecera del celular muestra cuántos pasos están listos
+  const cabecera = useSyncExternalStore(sinSuscripcion, () => document.getElementById('admin-accion'), () => null);
   const [errorPaciente, setErrorPaciente] = useState('');
   const [credencial, setCredencial] = useState<Credencial | null>(null);
 
@@ -69,6 +94,8 @@ export default function PortalEnvio({
   const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10));
   const [notas, setNotas] = useState('');
   const [publicar, setPublicar] = useState(publicarPorDefecto);
+  const [derivante, setDerivante] = useState('');
+  const [avisar, setAvisar] = useState(avisoEmail || avisoWhatsapp);
 
   // Paso 3: archivos y envío
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -131,9 +158,7 @@ export default function PortalEnvio({
     setTextoNombre('');
   };
 
-  const crearPaciente = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCreando(true);
+  const crearPaciente = async (): Promise<string | null> => {
     setErrorPaciente('');
     const res = await fetch('/api/admin/pacientes', {
       method: 'POST',
@@ -141,16 +166,15 @@ export default function PortalEnvio({
       body: JSON.stringify({ dni: dniNormalizado, nombre_completo: nuevo.nombre, email_contacto: nuevo.email, telefono: nuevo.telefono }),
     });
     const json = await res.json();
-    setCreando(false);
-    if (!res.ok) return setErrorPaciente(json.error ?? 'No se pudo crear el paciente');
+    if (!res.ok) { setErrorPaciente(json.error ?? 'No se pudo crear el paciente'); return null; }
     setPaciente(json.paciente);
     setNoEncontrado(false);
     setCredencial({ nombre: json.paciente.nombre_completo, dni: json.paciente.dni, password: json.password });
-    setNuevo({ nombre: '', email: '', telefono: '' });
+    return json.paciente.id as string;
   };
 
   const copiarCredencial = () => {
-    if (credencial) navigator.clipboard.writeText(`Portal ${'3D Dental'}\nUsuario (DNI): ${credencial.dni}\nContraseña: ${credencial.password}`);
+    if (credencial) navigator.clipboard.writeText(`3D Dental Studio\nUsuario (DNI): ${credencial.dni}\nContraseña: ${credencial.password}`);
   };
 
   // Archivos sueltos se agregan tal cual; los de una carpeta se juntan en un .zip
@@ -183,7 +207,8 @@ export default function PortalEnvio({
 
   const pacienteId = estudioExistente?.paciente_id ?? paciente?.id;
   const totalBytes = archivos.reduce((acc, f) => acc + f.size, 0);
-  const puedeEnviar = !!pacienteId && archivos.length > 0 && !enviando && !preparando && (estudioExistente || tipoEstudio);
+  const puedeCrear = modo === 'nuevo' && !paciente && dniValido(dniNormalizado) && nuevo.nombre.trim().length > 2;
+  const puedeEnviar = (!!pacienteId || puedeCrear) && archivos.length > 0 && !enviando && !preparando && (estudioExistente || tipoEstudio);
 
   const subirResumable = (supabase: Supabase, ruta: string, archivo: File, alAvanzar: (bytes: number) => void) =>
     new Promise<void>((resolve, reject) => {
@@ -208,10 +233,12 @@ export default function PortalEnvio({
     });
 
   const enviar = async () => {
-    if (!pacienteId) return;
     setEnviando(true);
     setErrorEnvio('');
     setProgreso(0);
+
+    const idPaciente = pacienteId ?? (await crearPaciente());
+    if (!idPaciente) { setEnviando(false); return; }
 
     const supabase = createClient();
     const rutasIntentadas: string[] = [];
@@ -228,10 +255,10 @@ export default function PortalEnvio({
         const { data: estudio, error } = await supabase
           .from('estudios')
           .insert({
-            paciente_id: pacienteId,
+            paciente_id: idPaciente,
             tipo_estudio: tipoEstudio,
             estado: 'Procesando',
-            notas: notas.trim() || null,
+            notas: [derivante.trim() && `Derivado por ${derivante.trim()}`, notas.trim()].filter(Boolean).join(' · ').slice(0, 200) || null,
             fecha_estudio: new Date(`${fecha}T12:00:00`).toISOString(),
             subido_por: session.user.id,
           })
@@ -251,7 +278,7 @@ export default function PortalEnvio({
         while (siguiente < archivos.length) {
           const i = siguiente++;
           const archivo = archivos[i];
-          const ruta = `${pacienteId}/${estudioId}/${crypto.randomUUID()}-${nombreArchivoSeguro(archivo.name)}`;
+          const ruta = `${idPaciente}/${estudioId}/${crypto.randomUUID()}-${nombreArchivoSeguro(archivo.name)}`;
           rutasIntentadas.push(ruta);
 
           await subirResumable(supabase, ruta, archivo, (bytes) => { enviadosPorArchivo[i] = bytes; actualizar(); });
@@ -278,7 +305,7 @@ export default function PortalEnvio({
 
       setProgreso(100);
       setResultado({
-        paciente: estudioExistente?.paciente_nombre ?? paciente?.nombre_completo ?? '',
+        paciente: estudioExistente?.paciente_nombre ?? paciente?.nombre_completo ?? nuevo.nombre,
         tipo: estudioExistente?.tipo_estudio ?? tipoEstudio,
         archivos: archivos.length,
         bytes: totalBytes,
@@ -302,8 +329,10 @@ export default function PortalEnvio({
     setResultado(null);
     setArchivos([]);
     setNotas('');
+    setDerivante('');
     setProgreso(0);
     setCredencial(null);
+    setNuevo({ nombre: '', email: '', telefono: '' });
     if (!estudioExistente) { setDni(''); setPaciente(null); }
   };
 
@@ -314,8 +343,10 @@ export default function PortalEnvio({
     const asunto = encodeURIComponent('Tu estudio ya está disponible');
     const cuerpo = encodeURIComponent(
       `Hola ${resultado.paciente}:\n\nTu estudio (${resultado.tipo}) ya está disponible para descargar.\n\n` +
-      `Tu usuario y tu contraseña son tu número de DNI. Ingresá en:\n${typeof window === 'undefined' ? '' : window.location.origin}/login\n\n3D Dental Studio`,
+      `Tu usuario y tu contraseña son tu número de DNI. Ingresá en:\n${typeof window === 'undefined' ? '' : window.location.origin}/login\n\n3D Dental Studio${emailClinica ? `\nConsultas: ${emailClinica}` : ''}`,
     );
+    const tel = (paciente?.telefono ?? '').replace(/\D/g, '');
+    const whatsapp = tel ? `https://wa.me/${tel.startsWith('54') ? tel : `549${tel.replace(/^0/, '')}`}?text=${cuerpo}` : '';
     return (
       <div className={`${tarjeta} mx-auto max-w-xl p-8 text-center`} role="status">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-700"><CheckCircle2 className="h-9 w-9" /></div>
@@ -327,10 +358,16 @@ export default function PortalEnvio({
         <p className="mt-3 text-sm font-bold">
           {resultado.publicado ? <span className="text-green-700">Ya está disponible en su cuenta para descargar.</span> : <span className="text-yellow-700">Quedó sin publicar: el paciente todavía no lo ve.</span>}
         </p>
-        {resultado.publicado && (
+        {credencial && (
+          <p className="mt-4 rounded-xl bg-[#e3f6fa] p-3 text-sm">Cuenta creada. Usuario y contraseña: <strong>{credencial.dni}</strong>
+            <button onClick={copiarCredencial} className="ml-2 inline-flex items-center gap-1 py-2 font-bold text-[#00647a] underline"><Copy className="h-3 w-3" /> Copiar</button>
+          </p>
+        )}
+        {resultado.publicado && avisar && (
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <a href={`mailto:${para}?subject=${asunto}&body=${cuerpo}`} className={btnPrimario}><Mail className="h-4 w-4" /> Avisar por email</a>
-            <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${para}&su=${asunto}&body=${cuerpo}`} target="_blank" rel="noopener noreferrer" className={btnSecundario}>Abrir en Gmail</a>
+            {(avisoWhatsapp || !avisoEmail) && whatsapp && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={btnPrimario}><Send className="h-4 w-4" /> Avisar por WhatsApp</a>}
+            {avisoEmail && <a href={`mailto:${para}?subject=${asunto}&body=${cuerpo}`} className={btnPrimario}><Mail className="h-4 w-4" /> Avisar por email</a>}
+            {avisoEmail && <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${para}&su=${asunto}&body=${cuerpo}`} target="_blank" rel="noopener noreferrer" className={btnSecundario}>Abrir en Gmail</a>}
           </div>
         )}
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -341,198 +378,208 @@ export default function PortalEnvio({
     );
   }
 
+  const claveLista = !!pacienteId || dniValido(dniNormalizado);
+  const pacienteListo = !!pacienteId || puedeCrear;
+  const listos = [pacienteListo, claveLista, archivos.length > 0].filter(Boolean).length;
+  const dniClave = paciente?.dni ?? (dniValido(dniNormalizado) ? dniNormalizado : '');
+  const nombreVista = estudioExistente?.paciente_nombre ?? paciente?.nombre_completo ?? nuevo.nombre.trim();
+  const entrada = 'h-12 w-full rounded-full border border-[#b5dfe8] bg-[#f4fbfc] px-4 text-base text-[#0b1f26] placeholder:text-[#5d7981] focus:border-[#005d70] focus:outline-none focus:ring-2 focus:ring-[#4cd6f5] lg:h-14 lg:px-5';
+  const opcion = (activa: boolean) => `h-11 rounded-full text-sm font-bold transition-colors lg:h-12 lg:text-[15px] ${activa ? 'bg-[#003642] text-white' : 'text-[#00475a]'}`;
+  const corto = (x: string) => x.replace(/\s*\(.*\)/, '').replace('Escaneo ', '').replace('Radiografía ', '').replace(' / Diagnóstico', '');
+  const pasos = [['Paciente', 'Datos del paciente', pacienteListo], ['Contraseña', 'Clave de acceso', claveLista], ['DICOM', 'Paquete DICOM', archivos.length > 0]] as const;
+  const marca = (hecho: boolean) => <span className={`rounded-full px-3 py-1 text-xs font-bold ${hecho ? 'bg-[#d9f4f8] text-[#00475a]' : 'bg-[#eef2f3] text-[#48636b]'}`}>{hecho ? 'Listo' : 'Pendiente'}</span>;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
-      <div className="space-y-6">
-        {/* ---------- Paso 1 ---------- */}
-        <Paso n={1} titulo="¿Para quién es el estudio?" hecho={!!pacienteId}>
+    <div className="mx-auto max-w-xl space-y-4 lg:max-w-none lg:space-y-7">
+      {cabecera && createPortal(<span className="rounded-full border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white">{listos} de 3 listos</span>, cabecera)}
+      <div className="lg:hidden">
+        <h1 className="text-[26px] font-bold leading-tight text-[#0b1f26]">{estudioExistente ? 'Agregar archivos' : 'Enviar estudio en 3 pasos'}</h1>
+        <p className="text-sm text-[#48636b]">Cargá el paciente, revisá su clave y adjuntá el estudio DICOM.</p>
+      </div>
+      <CabeceraWeb titulo={estudioExistente ? 'Agregar Archivos al Estudio' : 'Enviar Estudio DICOM en 3 Pasos'} sub="Estación de carga clínica: registrá al paciente, revisá su clave de portal y adjuntá los archivos DICOM.">
+        <ol className="flex items-center gap-3 rounded-full border border-[#cfe3e8] bg-white px-5 py-3 text-[15px] font-bold">
+          {pasos.map(([corto_, , hecho], n) => (
+            <li key={corto_} className={`flex items-center gap-3 ${hecho ? 'text-[#00647a]' : 'text-[#48636b]'}`}>{n > 0 && <ChevronRight className="h-4 w-4" aria-hidden />}{n + 1}. {corto_}</li>
+          ))}
+        </ol>
+        <span className={pastillaW}>{listos} de 3 pasos listos</span>
+      </CabeceraWeb>
+
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[1fr_1fr_0.95fr]">
+        <Paso n={1} titulo="Cargar paciente" hecho={pacienteListo}>
           {estudioExistente ? (
-            <div className="rounded-xl bg-brand-beige/40 px-4 py-3 text-sm">
-              Agregando archivos al estudio <strong>{estudioExistente.tipo_estudio}</strong> de <strong>{estudioExistente.paciente_nombre}</strong>.
-            </div>
+            <p className="rounded-2xl bg-[#e3f6fa] px-4 py-3 text-sm">Agregando archivos a <strong>{estudioExistente.tipo_estudio}</strong> de <strong>{estudioExistente.paciente_nombre}</strong>.</p>
           ) : (
-            <div className="space-y-4">
-              <div>
-                <label className={etiqueta} htmlFor="dni">DNI del paciente</label>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-dark/40" aria-hidden />
-                  <input
-                    id="dni"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={dni}
-                    onChange={(e) => cambiarDni(e.target.value)}
-                    placeholder="Ej: 35123456"
-                    className={`${campo} pl-11 text-base`}
-                    disabled={enviando}
-                  />
-                  {buscando && <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-brand-brown" aria-label="Buscando" />}
-                </div>
-              </div>
-
-              {paciente && (
-                <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3" role="status">
-                  <UserCheck className="h-6 w-6 shrink-0 text-green-700" aria-hidden />
-                  <div className="min-w-0 text-sm">
-                    <div className="truncate font-bold text-green-900">{paciente.nombre_completo}</div>
-                    <div className="truncate text-green-800/80">DNI {paciente.dni}{paciente.email_contacto ? ` · ${paciente.email_contacto}` : ''}{paciente.telefono ? ` · ${paciente.telefono}` : ''}</div>
+            <div className="space-y-3 lg:space-y-4">
+              {paciente ? (
+                <div className="flex items-center gap-3 rounded-2xl bg-[#e3f6fa] px-4 py-3" role="status">
+                  <UserCheck className="h-6 w-6 shrink-0 text-[#005d70]" aria-hidden />
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="truncate font-bold">{paciente.nombre_completo}</p>
+                    <p className="truncate text-[#48636b]">DNI {paciente.dni}{paciente.telefono ? ` · ${paciente.telefono}` : ''}</p>
                   </div>
-                  {!enviando && <button onClick={() => cambiarDni('')} className="ml-auto text-xs font-bold text-green-800 underline">Cambiar</button>}
+                  {!enviando && <button onClick={() => cambiarDni('')} className="h-11 px-2 text-sm font-bold text-[#00647a] underline">Cambiar</button>}
                 </div>
-              )}
-
-              {noEncontrado && !paciente && (
-                <form onSubmit={crearPaciente} className="space-y-3 rounded-xl border border-brand-brown/15 bg-brand-beige/30 p-4">
-                  <p className="text-sm font-bold text-brand-brown">No hay ningún paciente con el DNI {dniNormalizado}. Registralo ahora:</p>
-                  <div><label className={etiqueta} htmlFor="n-nombre">Nombre completo</label><input id="n-nombre" required value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} className={campo} /></div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div><label className={etiqueta} htmlFor="n-email">Email (opcional)</label><input id="n-email" type="email" value={nuevo.email} onChange={(e) => setNuevo({ ...nuevo, email: e.target.value })} className={campo} /></div>
-                    <div><label className={etiqueta} htmlFor="n-tel">Teléfono (opcional)</label><input id="n-tel" value={nuevo.telefono} onChange={(e) => setNuevo({ ...nuevo, telefono: e.target.value })} className={campo} /></div>
+              ) : (
+                <>
+                  <div role="group" aria-label="Tipo de paciente" className="grid grid-cols-2 gap-1 rounded-full bg-[#eef6f8] p-1">
+                    <button type="button" onClick={() => setModo('nuevo')} aria-pressed={modo === 'nuevo'} className={opcion(modo === 'nuevo')}>Nuevo paciente</button>
+                    <button type="button" onClick={() => { setModo('existente'); setBusquedaNombre(true); }} aria-pressed={modo === 'existente'} className={opcion(modo === 'existente')}>Buscar existente</button>
                   </div>
-                  {errorPaciente && <p role="alert" className="text-sm font-bold text-red-600">{errorPaciente}</p>}
-                  <button type="submit" disabled={creando} className={btnPrimario}><UserPlus className="h-4 w-4" /> {creando ? 'Creando…' : 'Registrar paciente'}</button>
-                </form>
-              )}
-
-              {credencial && (
-                <div className="rounded-xl border border-brand-brown/20 bg-brand-blue-light p-4 text-sm" role="status">
-                  <p className="font-bold text-brand-blue-dark">Cuenta creada. Entregale estos datos al paciente:</p>
-                  <p className="mt-2">Usuario (DNI): <strong>{credencial.dni}</strong></p>
-                  <p>Contraseña (su DNI): <strong className="font-mono">{credencial.password}</strong></p>
-                  <p className="mt-1 text-xs text-brand-dark/60">Ingresa con su DNI como usuario y contraseña.</p>
-                  <button onClick={copiarCredencial} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand-brown underline"><Copy className="h-3 w-3" /> Copiar datos</button>
-                </div>
-              )}
-
-              {!paciente && (
-                <div>
-                  <button type="button" onClick={() => setBusquedaNombre((v) => !v)} className="text-xs font-bold text-brand-brown underline">
-                    {busquedaNombre ? 'Ocultar búsqueda por nombre' : '¿No sabés el DNI? Buscar por nombre'}
-                  </button>
-                  {busquedaNombre && (
-                    <div className="mt-2">
-                      <input value={textoNombre} onChange={(e) => setTextoNombre(e.target.value)} placeholder="Nombre o apellido…" className={campo} aria-label="Buscar paciente por nombre" />
-                      {sugeridos.length > 0 && (
-                        <ul className="mt-2 divide-y divide-brand-brown/10 overflow-hidden rounded-xl border border-brand-brown/15 bg-white">
+                  {modo === 'nuevo' ? (
+                    <>
+                      <Campo nombre="Nombre y apellido"><input placeholder="Nombre y apellido" autoComplete="off" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} className={entrada} /></Campo>
+                      <div className="grid grid-cols-2 gap-2 lg:gap-4">
+                        <Campo nombre="DNI"><input placeholder="DNI" inputMode="numeric" autoComplete="off" value={dni} onChange={(e) => cambiarDni(e.target.value)} className={entrada} /></Campo>
+                        <Campo nombre="WhatsApp"><input placeholder="Teléfono" type="tel" autoComplete="off" value={nuevo.telefono} onChange={(e) => setNuevo({ ...nuevo, telefono: e.target.value })} className={entrada} /></Campo>
+                      </div>
+                      <Campo nombre="Correo electrónico"><input placeholder="Email (opcional)" type="email" autoComplete="off" value={nuevo.email} onChange={(e) => setNuevo({ ...nuevo, email: e.target.value })} className={entrada} /></Campo>
+                    </>
+                  ) : (
+                    <>
+                      <input aria-label="Buscar paciente por nombre o DNI" placeholder="Nombre o DNI…" autoComplete="off" value={textoNombre} onChange={(e) => { setBusquedaNombre(true); setTextoNombre(e.target.value); }} className={entrada} />
+                      {textoNombre.trim().length > 1 && (
+                        <ul className="divide-y divide-[#e3eef1] overflow-hidden rounded-2xl border border-[#cfe3e8]">
                           {sugeridos.map((p) => (
-                            <li key={p.id}>
-                              <button type="button" onClick={() => elegirPaciente(p)} className="w-full px-4 py-2.5 text-left text-sm hover:bg-brand-beige/40">
-                                <strong>{p.nombre_completo}</strong> <span className="text-brand-dark/50">— DNI {p.dni}</span>
-                              </button>
-                            </li>
+                            <li key={p.id}><button type="button" onClick={() => elegirPaciente(p)} className="w-full px-4 py-3 text-left text-sm hover:bg-[#e3f6fa]"><strong>{p.nombre_completo}</strong> <span className="text-[#48636b]">· DNI {p.dni}</span></button></li>
                           ))}
+                          {sugeridos.length === 0 && <li className="px-4 py-3 text-sm text-[#48636b]">Sin resultados.</li>}
                         </ul>
                       )}
-                    </div>
+                    </>
                   )}
-                </div>
+                </>
               )}
+              <div className="hidden lg:block">
+                <Campo nombre="Odontólogo derivante"><input placeholder="Opcional" autoComplete="off" maxLength={60} value={derivante} onChange={(e) => setDerivante(e.target.value)} className={entrada} /></Campo>
+              </div>
+              {buscando && <p role="status" className="flex items-center gap-2 text-sm text-[#48636b]"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Buscando…</p>}
+              {errorPaciente && <p role="alert" className="text-sm font-bold text-red-700">{errorPaciente}</p>}
             </div>
           )}
         </Paso>
 
-        {/* ---------- Paso 2 ---------- */}
-        {!estudioExistente && (
-          <Paso n={2} titulo="Datos del estudio" hecho={!!pacienteId && !!tipoEstudio}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={etiqueta} htmlFor="tipo">Tipo de estudio</label>
-                <select id="tipo" value={tipoEstudio} onChange={(e) => setTipoEstudio(e.target.value)} disabled={enviando} className={campo}>
-                  {tipos.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className={etiqueta} htmlFor="fecha">Fecha en que se realizó</label>
-                <input id="fecha" type="date" value={fecha} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setFecha(e.target.value)} disabled={enviando} className={campo} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={etiqueta} htmlFor="notas">Nota para el paciente (opcional)</label>
-                <input id="notas" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={200} disabled={enviando} className={campo} placeholder="Ej: Abrir con el visor incluido en la carpeta" />
-              </div>
+        <Paso n={2} titulo="Clave de acceso" hecho={claveLista}>
+          <p className="text-sm text-[#48636b] lg:text-[15px]">El paciente ingresa con su DNI como usuario y contraseña<span className="lg:hidden">{dniClave ? <>: <strong className="font-mono text-[#0b1f26]">{dniClave}</strong></> : '.'}</span><span className="hidden lg:inline">. No hace falta crear ninguna.</span></p>
+          <div className="hidden space-y-4 pt-4 lg:block">
+            <Campo nombre="Contraseña del paciente"><input readOnly value={dniClave} placeholder="Se completa con el DNI" className={`font-mono ${entrada}`} /></Campo>
+            <button type="button" disabled={!dniClave} onClick={() => navigator.clipboard.writeText(dniClave)} className={`${pastillaW} w-full justify-center disabled:opacity-50`}><Copy className="h-4 w-4" aria-hidden /> Copiar clave</button>
+            <div className="border-t border-[#dbe9ec] pt-4">
+              <p className="mb-2 text-[15px] font-bold">Canales de notificación</p>
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-[#cdeaf1] bg-[#f4fbfc] p-4 text-[15px]">
+                <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-5 w-5 shrink-0 accent-[#005d70]" />
+                Preparar el aviso con el enlace por correo y WhatsApp al terminar
+              </label>
             </div>
-          </Paso>
-        )}
-
-        {/* ---------- Paso 3 ---------- */}
-        <Paso n={estudioExistente ? 2 : 3} titulo="Archivos del estudio" hecho={archivos.length > 0}>
-          <div
-            {...getRootProps()}
-            className={`flex min-h-[9rem] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
-              isDragActive ? 'border-brand-brown bg-brand-beige/50' : 'border-brand-brown/30 hover:border-brand-brown hover:bg-brand-beige/30'
-            } ${enviando ? 'pointer-events-none opacity-50' : ''}`}
-          >
-            <input {...getInputProps()} aria-label="Seleccionar archivos del estudio" />
-            <UploadCloud className="mb-2 h-9 w-9 text-brand-brown/70" aria-hidden />
-            <p className="font-bold text-brand-brown">Tocá o arrastrá acá los archivos del tomógrafo</p>
-            <p className="mt-1 text-xs text-brand-dark/50">Cualquier formato (.zip, DICOM, imágenes, PDF…). Hasta 2 GB cada uno. También podés arrastrar la carpeta completa del tomógrafo.</p>
           </div>
+        </Paso>
 
-          <label className={`${btnSecundario} mt-3 w-full cursor-pointer justify-center focus-within:ring-2 focus-within:ring-[#1EC0E0] ${enviando || preparando ? 'pointer-events-none opacity-50' : ''}`}>
-            <UploadCloud className="h-4 w-4" aria-hidden /> Elegir la carpeta del tomógrafo
-            <input
-              type="file"
-              className="sr-only"
-              {...{ webkitdirectory: '' }}
-              disabled={enviando || preparando}
-              onChange={(e) => { setErrorEnvio(''); void agregar(Array.from(e.target.files ?? [])); e.target.value = ''; }}
-            />
-          </label>
-          {preparando && <p role="status" className="mt-3 flex items-center gap-2 text-sm font-bold text-brand-brown"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Preparando la carpeta…</p>}
-
+        <Paso n={3} titulo="Enviar estudios DICOM" sub="Seleccioná la modalidad y adjuntá la carpeta de cortes o el archivo comprimido." hecho={archivos.length > 0} className="lg:col-span-2">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-6">
+            <div>
+              {!estudioExistente && (
+                <>
+                  <p className="mb-2 hidden text-[15px] font-bold lg:block">Modalidad del estudio</p>
+                  <div role="group" aria-label="Tipo de estudio" className="mb-3 flex flex-wrap gap-2">
+                    {tipos.map((x) => (
+                      <button key={x} type="button" title={x} onClick={() => setTipoEstudio(x)} aria-pressed={tipoEstudio === x} disabled={enviando}
+                        className={`h-11 rounded-full border px-4 text-sm font-bold lg:h-12 lg:px-5 ${tipoEstudio === x ? 'border-[#003642] bg-[#003642] text-white' : 'border-[#b5dfe8] bg-[#e3f6fa] text-[#00475a]'}`}>{corto(x)}</button>
+                    ))}
+                  </div>
+                  <div className="hidden pt-2 lg:block">
+                    <Campo nombre="Región / Observaciones clínicas"><input placeholder="Ej.: maxilar superior" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={130} disabled={enviando} className={entrada} /></Campo>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="flex flex-col">
+              <div {...getRootProps()} className={`flex min-h-28 flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center transition-colors lg:min-h-56 ${isDragActive ? 'border-[#005d70] bg-[#d9f4f8]' : 'border-[#9fd3df] bg-[#f4fbfc]'} ${enviando ? 'pointer-events-none opacity-50' : ''}`}>
+                <input {...getInputProps()} aria-label="Seleccionar archivos del estudio" />
+                <UploadCloud className="mb-1 h-7 w-7 text-[#007a93] lg:mb-3 lg:h-12 lg:w-12" aria-hidden />
+                <p className="text-sm font-bold lg:hidden">Tocar para cargar archivos .DCM o .ZIP</p>
+                <p className="hidden text-base font-bold lg:block">Arrastrá o hacé clic para cargar archivos .DCM o .ZIP</p>
+                <p className="text-xs text-[#48636b] lg:mt-2 lg:text-sm"><span className="hidden lg:inline">También mallas .stl / .ply. </span>Hasta 2 GB cada uno</p>
+              </div>
+              <label className={`mt-2 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-bold text-[#00647a] focus-within:ring-2 focus-within:ring-[#4cd6f5] ${enviando || preparando ? 'pointer-events-none opacity-50' : ''}`}>
+                <UploadCloud className="h-4 w-4" aria-hidden /> Elegir la carpeta del tomógrafo
+                <input type="file" className="sr-only" {...{ webkitdirectory: '' }} disabled={enviando || preparando} onChange={(e) => { setErrorEnvio(''); void agregar(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+              </label>
+            </div>
+          </div>
+          {preparando && <p role="status" className="flex items-center gap-2 text-sm font-bold"><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Preparando la carpeta…</p>}
           {archivos.length > 0 && (
-            <ul className="mt-4 max-h-56 space-y-2 overflow-y-auto">
+            <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
               {archivos.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="flex items-center gap-3 rounded-lg bg-brand-beige/30 px-3 py-2 text-sm">
-                  <FileIcon className="h-4 w-4 shrink-0 text-brand-brown" aria-hidden />
+                <li key={`${f.name}-${i}`} className="flex items-center gap-2 rounded-xl bg-[#eef6f8] py-1 pl-3 text-sm">
+                  <FileIcon className="h-4 w-4 shrink-0 text-[#005d70]" aria-hidden />
                   <span className="min-w-0 flex-1 break-all">{f.name}</span>
-                  <span className="whitespace-nowrap text-xs text-brand-dark/50">{formatearBytes(f.size)}</span>
-                  {!enviando && (
-                    <button onClick={() => setArchivos((prev) => prev.filter((_, j) => j !== i))} aria-label={`Quitar ${f.name}`} className="text-brand-dark/40 hover:text-red-600"><X className="h-4 w-4" /></button>
-                  )}
+                  <span className="whitespace-nowrap text-xs text-[#48636b]">{formatearBytes(f.size)}</span>
+                  {!enviando && <button onClick={() => setArchivos((prev) => prev.filter((_, j) => j !== i))} aria-label={`Quitar ${f.name}`} className="flex h-11 w-11 items-center justify-center text-[#48636b]"><X className="h-4 w-4" /></button>}
                 </li>
               ))}
             </ul>
           )}
         </Paso>
-      </div>
-
-      {/* ---------- Resumen y envío ---------- */}
-      <aside className={`${tarjeta} p-5 sm:p-6 lg:sticky lg:top-24`}>
-        <h2 className="mb-4 text-lg font-bold text-brand-brown">Resumen del envío</h2>
-        <dl className="space-y-2 text-sm">
-          <div className="flex justify-between gap-3"><dt className="text-brand-dark/50">Paciente</dt><dd className="text-right font-bold">{estudioExistente?.paciente_nombre ?? paciente?.nombre_completo ?? '—'}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-brand-dark/50">Estudio</dt><dd className="text-right font-bold">{estudioExistente?.tipo_estudio ?? (tipoEstudio || '—')}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-brand-dark/50">Archivos</dt><dd className="text-right font-bold">{archivos.length} · {formatearBytes(totalBytes)}</dd></div>
-        </dl>
 
         {!estudioExistente && (
-          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-brand-beige/30 p-3 text-sm">
-            <input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} disabled={enviando} className="mt-0.5 h-4 w-4 accent-[#0B4A6F]" />
-            <span><strong>Publicar al terminar</strong><br /><span className="text-brand-dark/60">El paciente lo verá y podrá descargarlo apenas finalice la subida.</span></span>
-          </label>
-        )}
-
-        {(enviando || progreso > 0) && (
-          <div className="mt-4" aria-live="polite">
-            <div className="mb-1 flex justify-between text-xs font-bold text-brand-dark/60"><span>Transfiriendo… no cierres esta pestaña</span><span>{progreso}%</span></div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-brand-beige">
-              <div className="h-full bg-brand-brown transition-all duration-300" style={{ width: `${progreso}%` }} role="progressbar" aria-valuenow={progreso} aria-valuemin={0} aria-valuemax={100} />
+          <details className="rounded-2xl border border-[#cfe3e8] bg-white px-4 lg:col-span-2 lg:px-8">
+            <summary className="cursor-pointer py-3 text-sm font-bold text-[#00475a]">Fecha del estudio y publicación</summary>
+            <div className="space-y-3 pb-4">
+              <label className="block text-sm font-bold">Fecha del estudio<input type="date" value={fecha} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setFecha(e.target.value)} disabled={enviando} className={`mt-1 font-normal ${entrada}`} /></label>
+              <label className="block text-sm font-bold lg:hidden">Nota para el paciente<input value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={130} disabled={enviando} className={`mt-1 font-normal ${entrada}`} /></label>
+              <label className="flex min-h-11 items-center justify-between gap-3 text-sm">Publicar al terminar<input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} disabled={enviando} className="h-5 w-5 accent-[#005d70]" /></label>
             </div>
-          </div>
+          </details>
         )}
 
-        {errorEnvio && (
-          <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {errorEnvio}
+        {/* Resumen a la derecha en la web; en celular queda solo el botón al final */}
+        <aside aria-label="Resumen del envío" className="space-y-4 lg:col-span-2 lg:rounded-[20px] lg:border lg:border-[#cfe3e8] lg:bg-white lg:p-8 lg:shadow-sm xl:col-span-1 xl:col-start-3 xl:row-span-3 xl:row-start-1">
+          <div className="hidden space-y-4 lg:block">
+            <div className="flex items-center justify-between border-b border-[#dbe9ec] pb-4">
+              <h2 className="text-xl font-bold">Resumen del envío</h2>
+              <span className="rounded-full border border-[#b5dfe8] bg-[#e3f6fa] px-3 py-1.5 text-sm font-bold text-[#00647a]">En vivo</span>
+            </div>
+            <ul className="space-y-3">
+              {pasos.map(([clave, largo, hecho], n) => (
+                <li key={clave} className="flex items-center justify-between gap-3 rounded-full border border-[#dbe9ec] px-4 py-3 text-[15px] font-bold">{n + 1}. {largo} {marca(hecho)}</li>
+              ))}
+            </ul>
+            <div className="rounded-2xl border border-[#dbe9ec] bg-[#f7fbfc] p-5 text-[15px]">
+              <p className="mb-3 text-sm font-bold uppercase tracking-wide text-[#36525b]">Vista previa de acceso</p>
+              <dl className="space-y-2">
+                {([['Paciente', nombreVista], ['Usuario (DNI)', dniClave], ['Estudio', corto(estudioExistente?.tipo_estudio ?? tipoEstudio)]] as const).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-3"><dt className="text-[#48636b]">{k}:</dt><dd className="truncate font-bold">{v || '—'}</dd></div>
+                ))}
+              </dl>
+            </div>
+            {ultimos.length > 0 && (
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide text-[#36525b]">Últimos envíos realizados</p>
+                <ul className="divide-y divide-[#e3eef1] text-[15px]">
+                  {ultimos.map((u) => (
+                    <li key={u.id} className="flex justify-between gap-3 py-3"><span className="truncate font-bold">{u.nombre} · {corto(u.tipo)}</span><span className="whitespace-nowrap text-[#48636b]">{u.cuando}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-        )}
 
-        <button onClick={enviar} disabled={!puedeEnviar} className={`${btnPrimario} mt-5 w-full py-4 text-base`}>
-          {enviando ? <><Loader2 className="h-5 w-5 animate-spin" /> Enviando…</> : <><Send className="h-5 w-5" /> Enviar estudio</>}
-        </button>
-        {!pacienteId && <p className="mt-2 text-center text-xs text-brand-dark/50">Primero indicá el DNI del paciente.</p>}
-        {pacienteId && archivos.length === 0 && <p className="mt-2 text-center text-xs text-brand-dark/50">Agregá al menos un archivo.</p>}
-      </aside>
+          {(enviando || progreso > 0) && (
+            <div aria-live="polite">
+              <div className="mb-1 flex justify-between text-xs font-bold text-[#48636b]"><span>Transfiriendo… no cierres esta pestaña</span><span>{progreso}%</span></div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-[#dcf0f4]"><div role="progressbar" aria-valuenow={progreso} aria-valuemin={0} aria-valuemax={100} className="h-full bg-[linear-gradient(90deg,#003642,#4cd6f5)] transition-all duration-300" style={{ width: `${progreso}%` }} /></div>
+            </div>
+          )}
+          {errorEnvio && <div role="alert" className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {errorEnvio}</div>}
+
+          <div>
+            <button onClick={enviar} disabled={!puedeEnviar} className="boton-vivo flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(120deg,#003642,#005d70)] px-4 text-base font-bold text-white shadow-lg disabled:opacity-50 lg:min-h-16">
+              {enviando ? <><Loader2 className="h-5 w-5 animate-spin" /> Enviando…</> : <><Send className="h-5 w-5" /> {pacienteId ? 'Enviar estudio' : 'Crear acceso y enviar estudio'}</>}
+            </button>
+            {!puedeEnviar && !enviando && <p className="mt-2 text-center text-xs text-[#48636b]">{!pacienteId && !puedeCrear ? 'Completá el nombre y el DNI del paciente, o buscalo.' : 'Agregá al menos un archivo.'}</p>}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

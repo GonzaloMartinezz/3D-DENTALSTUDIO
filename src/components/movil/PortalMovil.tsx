@@ -14,7 +14,7 @@ const VisorDicom = dynamic(() => import('@/components/VisorDicom'), { ssr: false
 const volver = 'absolute left-4 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/20 text-white';
 const tarjeta = 'rounded-2xl border border-[#e3ebeb] bg-white shadow-sm';
 
-export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Perfil; estudios: Estudio[]; clinica: string }) {
+export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau 827' }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string }) {
   const { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso } = usePortal(estudios);
 
   const [vacio, setVacio] = useState('');
@@ -86,7 +86,7 @@ export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Per
                     <p className="text-xs text-neutral-600">Centro</p>
                     <p className="truncate text-[15px] font-bold">{clinica}</p>
                   </div>
-                  <span className={`${mono.className} shrink-0 rounded-full bg-[#dde7e8] px-2 py-1 text-[11px] text-[#005e70]`}>Rondeau 827</span>
+                  <span className={`${mono.className} shrink-0 rounded-full bg-[#dde7e8] px-2 py-1 text-[11px] text-[#005e70]`}>{sede}</span>
                 </div>
                 {estudio.notas && <p className="text-sm leading-relaxed text-neutral-700">{estudio.notas}</p>}
               </div>

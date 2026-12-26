@@ -3,18 +3,20 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Download, Eye, EyeOff, FilePlus, FileBox, Pencil, Trash2 } from 'lucide-react';
+import { Download, Eye, EyeOff, FilePlus, Pencil, Trash2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { BUCKET_ESTUDIOS } from '@/lib/constants';
 import Paginacion, { useParamsUrl } from '@/components/Paginacion';
 import Modal from '@/components/admin/Modal';
 import Buscador from '@/components/admin/Buscador';
-import { btnIcono, btnPrimario, btnSecundario, campo, etiqueta, formatearBytes, formatearFecha, Insignia, tarjeta, Vacio } from '@/components/admin/ui';
-import type { EstudioArchivo, EstudioConPaciente } from '@/types';
+import { btnIcono, btnPrimario, btnSecundario, CabeceraWeb, campo, celdaW, conPuntos, cuando, diaCorto, encabezadoW, EstadoEstudio, etiqueta, formatearBytes, pastillaW, tarjetaM, tarjetaW } from '@/components/admin/ui';
+import type { EstudioArchivo, EstudioConPaciente as EstudioBase } from '@/types';
+
+type EstudioConPaciente = EstudioBase & { descargas?: { usuario_id: string }[] };
 
 export default function StudiesManager({
-  estudios, total, pagina, porPagina, q, estado, tipos,
-}: { estudios: EstudioConPaciente[]; total: number; pagina: number; porPagina: number; q: string; estado: string; tipos: string[] }) {
+  estudios, total, pagina, porPagina, q, estado, tipos, filtroTipo, totalGeneral = 0,
+}: { estudios: EstudioConPaciente[]; total: number; pagina: number; porPagina: number; q: string; estado: string; tipos: string[]; filtroTipo: string; totalGeneral?: number }) {
   const router = useRouter();
   const setParams = useParamsUrl();
   const [error, setError] = useState('');
@@ -22,6 +24,7 @@ export default function StudiesManager({
   const [tipo, setTipo] = useState('');
   const [fecha, setFecha] = useState('');
   const [notas, setNotas] = useState('');
+  const [abierto, setAbierto] = useState('');
 
   const abrirEdicion = (e: EstudioConPaciente) => {
     setError('');
@@ -93,76 +96,87 @@ export default function StudiesManager({
     </div>
   );
 
-  const insignia = (e: EstudioConPaciente) => e.estado === 'Completado' ? <Insignia tono="ok">Publicado</Insignia> : <Insignia tono="pendiente">Sin publicar</Insignia>;
-
   return (
     <>
-      <div className={tarjeta}>
-        <div className="flex flex-col gap-3 border-b border-brand-brown/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <Buscador valor={q} placeholder="Buscar paciente, DNI o tipo…" />
-          <select
-            value={estado}
-            onChange={(e) => setParams({ estado: e.target.value === 'todos' ? null : e.target.value, p: null })}
-            aria-label="Filtrar por estado"
-            className={`${campo} sm:w-52`}
-          >
-            <option value="todos">Todos los estados</option>
-            <option value="publicados">Publicados</option>
-            <option value="sin_publicar">Sin publicar</option>
-          </select>
+      <div className="space-y-3 lg:hidden">
+        <div role="group" aria-label="Filtrar por tipo" className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]">
+          {[['', 'Todos'], ['tomograf', 'Tomografía 3D'], ['intraoral', 'Intraoral'], ['radiograf', 'Radiografía']].map(([valor, nombre]) => (
+            <button key={nombre} onClick={() => setParams({ tipo: valor || null, p: null })} aria-pressed={filtroTipo === valor}
+              className={`h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${filtroTipo === valor ? 'border-[#003642] bg-[#003642] text-white' : 'border-[#b5dfe8] bg-[#e3f6fa] text-[#00475a]'}`}>{nombre}</button>
+          ))}
         </div>
-
-        {error && <div role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">{error}</div>}
-
-        {estudios.length === 0 ? (
-          <Vacio
-            icono={<FileBox className="h-8 w-8" />}
-            titulo="No hay estudios para mostrar"
-            texto={q || estado !== 'todos' ? 'Probá quitando los filtros.' : 'Cuando envíes el primero lo vas a ver acá.'}
-            accion={<Link href="/admin/portal" className={btnPrimario}>Enviar un estudio</Link>}
-          />
-        ) : (
-          <>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-brand-beige/30 text-xs font-bold uppercase tracking-wider text-brand-dark/50">
-                  <tr><th className="px-5 py-3">Paciente</th><th className="px-5 py-3">Estudio</th><th className="px-5 py-3">Fecha</th><th className="px-5 py-3">Estado</th><th className="px-5 py-3 text-right">Acciones</th></tr>
-                </thead>
-                <tbody className="divide-y divide-brand-brown/10">
-                  {estudios.map((e) => (
-                    <tr key={e.id} className="hover:bg-brand-beige/20">
-                      <td className="px-5 py-3"><div className="font-bold">{e.paciente?.nombre_completo ?? '—'}</div><div className="text-xs text-brand-dark/50">DNI {e.paciente?.dni ?? '—'}</div></td>
-                      <td className="px-5 py-3">{e.tipo_estudio}<div className="text-xs text-brand-dark/50">{e.archivos.length} archivo(s) · {formatearBytes(e.archivos.reduce((acc, a) => acc + (a.tamano_bytes ?? 0), 0))}</div></td>
-                      <td className="whitespace-nowrap px-5 py-3 text-brand-dark/70">{formatearFecha(e.fecha_estudio)}</td>
-                      <td className="px-5 py-3">{insignia(e)}</td>
-                      <td className="px-5 py-3">{acciones(e)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <ul className="divide-y divide-brand-brown/10 md:hidden">
-              {estudios.map((e) => (
-                <li key={e.id} className="space-y-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0"><div className="truncate font-bold">{e.paciente?.nombre_completo ?? '—'}</div><div className="text-xs text-brand-dark/50">DNI {e.paciente?.dni ?? '—'}</div></div>
-                    {insignia(e)}
-                  </div>
-                  <div className="text-sm">{e.tipo_estudio} <span className="text-brand-dark/50">· {formatearFecha(e.fecha_estudio)} · {e.archivos.length} archivo(s)</span></div>
-                  {acciones(e)}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <Buscador valor={q} placeholder="Buscar paciente o DNI…" />
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+        {estudios.length === 0 && <p className={`${tarjetaM} p-6 text-center text-sm text-[#48636b]`}>No hay estudios para mostrar.</p>}
+        <ul className="escalonado space-y-3">
+          {estudios.map((e) => (
+            <li key={e.id} className={tarjetaM}>
+              <button onClick={() => setAbierto((id) => (id === e.id ? '' : e.id))} aria-expanded={abierto === e.id} className="flex w-full items-center justify-between gap-3 p-4 text-left">
+                <span className="min-w-0">
+                  <span className="block truncate text-base font-bold">{e.tipo_estudio}</span>
+                  <span className="block truncate text-xs text-[#48636b]">{e.paciente?.nombre_completo ?? '—'} · {formatearBytes(e.archivos.reduce((acc, a) => acc + (a.tamano_bytes ?? 0), 0))} · {diaCorto(e.creado_en)}</span>
+                </span>
+                <EstadoEstudio estado={e.estado} pacienteId={e.paciente_id} descargas={e.descargas} />
+              </button>
+              {abierto === e.id && <div className="border-t border-[#e3eef1] px-3 py-2">{acciones(e)}</div>}
+            </li>
+          ))}
+        </ul>
         <Paginacion pagina={pagina} total={total} porPagina={porPagina} />
       </div>
 
+      <div className="hidden space-y-7 lg:block">
+        <CabeceraWeb titulo="Catálogo de Estudios DICOM" sub="Historial completo de tomografías, escaneos intraorales y radiografías enviadas.">
+          <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-3">
+            {[['', `Todos (${totalGeneral})`], ['tomograf', 'Tomografía 3D'], ['intraoral', 'Escaneo Intraoral'], ['radiograf', 'Radiografía']].map(([valor, nombre]) => (
+              <button key={valor} onClick={() => setParams({ tipo: valor || null, estado: null, p: null })} aria-pressed={filtroTipo === valor}
+                className={`h-12 rounded-full border px-5 text-[15px] font-bold ${filtroTipo === valor ? 'border-[#003642] bg-[#003642] text-white' : 'border-[#b5dfe8] bg-[#e3f6fa] text-[#00475a] hover:bg-[#d3f0f6]'}`}>{nombre}</button>
+            ))}
+          </div>
+        </CabeceraWeb>
+
+        <div className={`min-h-96 p-8 ${tarjetaW}`}>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <Buscador valor={q} placeholder="Buscar paciente, DNI o tipo..." />
+            {estado !== 'todos' && <button onClick={() => setParams({ estado: null, p: null })} className={pastillaW}>{estado === 'sin_publicar' ? 'Solo sin publicar' : 'Solo publicados'} <X className="h-4 w-4" aria-label="Quitar filtro" /></button>}
+          </div>
+          {error && !editando && <p role="alert" className="my-3 rounded-xl bg-red-50 p-3 font-medium text-red-700">{error}</p>}
+          {estudios.length === 0 ? (
+            <p className="py-10 text-center text-[#48636b]">No hay estudios para mostrar.</p>
+          ) : (
+            <table className="w-full">
+              <thead className="border-b border-[#dbe9ec]">
+                <tr><th className={encabezadoW}>Estudio</th><th className={encabezadoW}>Paciente</th><th className={encabezadoW}>Peso</th><th className={encabezadoW}>Fecha de envío</th><th className={encabezadoW}>Estado</th><th className={`${encabezadoW} !text-right`}>Acción</th></tr>
+              </thead>
+              <tbody className="divide-y divide-[#eaf2f4]">
+                {estudios.map((e) => (
+                  <tr key={e.id}>
+                    <td className={`${celdaW} text-base font-bold`}>{e.tipo_estudio}</td>
+                    <td className={`${celdaW} text-[#48636b]`}>{e.paciente?.nombre_completo ?? '—'} · <span className="font-mono text-[15px] font-bold">{conPuntos(e.paciente?.dni ?? '')}</span></td>
+                    <td className={`${celdaW} whitespace-nowrap font-mono text-[15px] font-bold`}>{formatearBytes(e.archivos.reduce((acc, a) => acc + (a.tamano_bytes ?? 0), 0))}</td>
+                    <td className={`${celdaW} whitespace-nowrap text-[15px] text-[#48636b]`}>{cuando(e.creado_en)}</td>
+                    <td className={celdaW}><EstadoEstudio estado={e.estado} pacienteId={e.paciente_id} descargas={e.descargas} /></td>
+                    <td className={`${celdaW} text-right`}><button onClick={() => abrirEdicion(e)} aria-label={`Ver detalle de ${e.tipo_estudio} de ${e.paciente?.nombre_completo}`} className="whitespace-nowrap py-2 font-bold text-[#00647a] hover:underline">Ver detalle</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <Paginacion pagina={pagina} total={total} porPagina={porPagina} />
+        </div>
+      </div>
+
       {editando && (
-        <Modal titulo="Editar estudio" onClose={() => setEditando(null)}>
+        <Modal titulo="Detalle del estudio" onClose={() => setEditando(null)}>
           <form onSubmit={guardar} className="space-y-3">
             <p className="text-sm text-brand-dark/60">Paciente: <strong>{editando.paciente?.nombre_completo}</strong></p>
+            <div className="hidden flex-wrap gap-2 lg:flex">
+              <button type="button" onClick={() => { const e = editando; setEditando(null); void alternarPublicacion(e); }} className={btnSecundario}>
+                {editando.estado === 'Completado' ? <><EyeOff className="h-4 w-4" /> Ocultar al paciente</> : <><Eye className="h-4 w-4" /> Publicar</>}
+              </button>
+              <Link href={`/admin/portal?estudio=${editando.id}`} className={btnSecundario}><FilePlus className="h-4 w-4" /> Agregar archivos</Link>
+              <button type="button" onClick={() => { const e = editando; setEditando(null); void eliminar(e); }} className={`${btnSecundario} !text-red-700`}><Trash2 className="h-4 w-4" /> Eliminar</button>
+            </div>
             <div>
               <label className={etiqueta} htmlFor="e-tipo">Tipo de estudio</label>
               <select id="e-tipo" value={tipo} onChange={(ev) => setTipo(ev.target.value)} className={campo}>

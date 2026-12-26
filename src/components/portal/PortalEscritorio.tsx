@@ -28,7 +28,7 @@ function Dato({ icono: I, nombre, valor, chico }: { icono: typeof Calendar; nomb
   );
 }
 
-export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil: Perfil; estudios: Estudio[]; clinica: string }) {
+export default function PortalEscritorio({ perfil, estudios, clinica, sede = 'Rondeau 827' }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string }) {
   const p = usePortal(estudios);
   const { estudio, enPerfil } = p;
   const [pagina, setPagina] = useState(0);
@@ -92,7 +92,7 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
                         <Dato icono={Calendar} nombre="Fecha" valor={fecha(estudio.fecha_estudio)} />
                         <Dato icono={Clock} nombre="Disponible hasta" valor={fecha(fechaVencimiento(estudio.creado_en))} />
                         <Dato icono={BriefcaseMedical} nombre="Centro" valor={clinica} />
-                        <Dato icono={MapPin} nombre="Sede" valor="Rondeau 827" />
+                        <Dato icono={MapPin} nombre="Sede" valor={sede} />
                       </div>
                       {estudio.notas && (
                         <div className={celda}>
@@ -187,7 +187,7 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
                         <span className="rounded-full bg-[#e6eef0] px-4 py-1.5 text-[13px] text-[#005e70]">Activo</span>
                       </div>
                       <dl className="mt-4 space-y-4">
-                        {([[BriefcaseMedical, 'Centro', clinica], [Files, 'Estudios', String(estudios.length)], [MapPin, 'Sede', 'Rondeau 827']] as const).map(([I, k, v]) => (
+                        {([[BriefcaseMedical, 'Centro', clinica], [Files, 'Estudios', String(estudios.length)], [MapPin, 'Sede', sede]] as const).map(([I, k, v]) => (
                           <div key={k} className={`${celda} flex items-center justify-between gap-3`}>
                             <dt className="flex items-center gap-2 text-[13px] text-neutral-600"><I aria-hidden className="h-4 w-4 text-[#005e70]" /> {k}</dt>
                             <dd className="truncate text-sm">{v}</dd>

@@ -18,7 +18,7 @@ export default async function PacientePage() {
     .order('fecha_estudio', { ascending: false })
     .returns<Estudio[]>();
 
-  const datos = { perfil, estudios: estudios ?? [], clinica: config.nombre_clinica };
+  const datos = { perfil, estudios: estudios ?? [], clinica: config.nombre_clinica, sede: config.direccion };
 
   return (
     <>

@@ -1,7 +1,7 @@
 import { requerirAdmin } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import ConfigForm, { type EventoActividad } from '@/components/admin/ConfigForm';
-import { PageHeader } from '@/components/admin/ui';
+import { TituloMovil } from '@/components/admin/ui';
 
 export default async function ConfiguracionPage() {
   const { supabase } = await requerirAdmin();
@@ -17,7 +17,7 @@ export default async function ConfiguracionPage() {
 
   return (
     <>
-      <PageHeader titulo="Configuración" descripcion="Ajustá cómo funciona el panel y qué ven los pacientes." />
+      <div className="lg:hidden"><TituloMovil titulo="Configuración" sub="Preferencias generales de la clínica" /></div>
       <ConfigForm config={config} actividad={actividad.data ?? []} />
     </>
   );

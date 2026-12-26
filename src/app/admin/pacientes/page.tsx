@@ -1,13 +1,14 @@
-import { Calendar, UserCheck, UserMinus, Users } from 'lucide-react';
 import { requerirAdmin } from '@/lib/auth';
 import { limpiarBusqueda } from '@/lib/constants';
 import { RESUMEN_VACIO, type ResumenPanel } from '@/lib/resumen';
 import PatientsManager, { type PacienteFila } from '@/components/admin/PatientsManager';
-import { PageHeader, Stat } from '@/components/admin/ui';
+import Buscador from '@/components/admin/Buscador';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { CabeceraWeb, cuando, pastillaW, TituloMovil } from '@/components/admin/ui';
 
 const POR_PAGINA = 15;
 
-export default async function PacientesPage({ searchParams }: { searchParams: Promise<{ q?: string; p?: string }> }) {
+export default async function PacientesPage({ searchParams }: { searchParams: Promise<{ q?: string; p?: string; nuevo?: string }> }) {
   const { supabase } = await requerirAdmin();
   const sp = await searchParams;
   const q = limpiarBusqueda(sp.q ?? '');
@@ -15,7 +16,7 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
 
   let consulta = supabase
     .from('perfiles')
-    .select('*, estudios(count)', { count: 'exact' })
+    .select('*, estudios(archivos:estudio_archivos(tamano_bytes))', { count: 'exact' })
     .eq('rol', 'paciente')
     .order('nombre_completo')
     .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
@@ -23,17 +24,26 @@ export default async function PacientesPage({ searchParams }: { searchParams: Pr
 
   const [lista, resumenRes] = await Promise.all([consulta.returns<PacienteFila[]>(), supabase.rpc('admin_resumen')]);
   const r: ResumenPanel = { ...RESUMEN_VACIO, ...(resumenRes.data ?? {}) };
+  const pacientes = lista.data ?? [];
+
+  // Último ingreso de cada paciente listado (dato de la cuenta, solo visible para el admin)
+  let accesos: Record<string, string> = {};
+  try {
+    const admin = createAdminClient();
+    const datos = await Promise.all(pacientes.map((p) => admin.auth.admin.getUserById(p.id)));
+    accesos = Object.fromEntries(datos.flatMap((d, i) => (d.data.user?.last_sign_in_at ? [[pacientes[i].id, cuando(d.data.user.last_sign_in_at)]] : [])));
+  } catch {
+    // Sin la clave de servidor la lista se muestra igual, sin esa columna
+  }
 
   return (
     <>
-      <PageHeader titulo="Pacientes" descripcion="Controlá cuántos pacientes tiene la clínica y administrá sus cuentas de acceso." />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat etiqueta="Total de pacientes" valor={r.pacientes} icono={<Users className="h-5 w-5" />} />
-        <Stat etiqueta="Nuevos este mes" valor={r.pacientes_mes} icono={<Calendar className="h-5 w-5" />} />
-        <Stat etiqueta="Con estudios" valor={r.pacientes_con_estudios} icono={<UserCheck className="h-5 w-5" />} />
-        <Stat etiqueta="Sin estudios" valor={Math.max(0, r.pacientes - r.pacientes_con_estudios)} icono={<UserMinus className="h-5 w-5" />} />
-      </div>
-      <PatientsManager pacientes={lista.data ?? []} total={lista.count ?? 0} pagina={pagina} porPagina={POR_PAGINA} q={q} />
+      <div className="lg:hidden"><TituloMovil titulo="Pacientes" sub="Estudios y almacenamiento por usuario" chip={`${r.pacientes} activos`} /></div>
+      <CabeceraWeb titulo="Directorio de Pacientes" sub="Administrá accesos, cantidad de estudios y almacenamiento utilizado por cada paciente.">
+        <Buscador valor={q} placeholder="Buscar por nombre o DNI..." />
+        <span className={pastillaW}>{r.pacientes} activos</span>
+      </CabeceraWeb>
+      <PatientsManager key={sp.nuevo ?? ''} abrirNuevo={sp.nuevo === '1'} accesos={accesos} pacientes={pacientes} total={lista.count ?? 0} pagina={pagina} porPagina={POR_PAGINA} q={q} />
     </>
   );
 }
