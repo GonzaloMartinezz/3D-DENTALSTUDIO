@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowDown, ArrowLeft, ArrowRight, BriefcaseMedical, Calendar, CalendarCheck, ChevronLeft, ChevronRight, CircleCheck, Clock, Download, FilePen, Files, FolderOpen, IdCard, KeyRound, Loader2, LogOut, Mail, MapPin, Phone, ScanSearch, User } from 'lucide-react';
 import { Logo, Manija, mono, texto, titulo } from '@/components/movil/Base';
 import Escalada from '@/components/sitio/Escalada';
-import { Icono, conPuntos, fecha, imagenes, ir, resumen, usePortal, visible } from '@/components/portal/comun';
+import { Icono, botonesDe, conPuntos, fecha, imagenes, ir, marcarVisto, resumen, usePortal, useSinVer, visible } from '@/components/portal/comun';
 import { fechaVencimiento } from '@/lib/retencion';
 import type { Estudio, Perfil } from '@/types';
 
@@ -33,7 +33,10 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
   const { estudio, enPerfil } = p;
   const [pagina, setPagina] = useState(0);
   const [clave, setClave] = useState(false);
-  const paginas = Math.max(1, Math.ceil(estudios.length / POR_PAGINA));
+  const [vacio, setVacio] = useState('');
+  const { sinVer, pendientes } = useSinVer(estudios);
+  const botones = botonesDe(estudios, 'Plan de Tratamiento');
+  const paginas = Math.ceil(botones.length / POR_PAGINA);
   const listo = estudio?.estado === 'Completado';
   const ancho = enPerfil ? 'w-[1024px]' : estudio ? 'w-[896px]' : 'w-[1092px]';
 
@@ -42,7 +45,7 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
       <Escalada ancho={1280} alto={800} className={`${texto.className} flex h-dvh w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#003642_0%,#004452_30%)] text-[#10191c]`}>
         <header key={estudio?.id ?? (enPerfil ? 'perfil' : 'lista')} className={`aparece relative mx-auto flex shrink-0 items-center justify-center text-center text-white ${ancho} ${estudio || enPerfil ? 'h-[127px]' : 'h-[154px]'}`}>
           <div className="absolute left-0 top-1/2 -translate-y-1/2">
-            <Logo className={estudio || enPerfil ? 'text-[33px]' : 'text-[36px]'} marca="text-[0.4em]" />
+            <Logo className={estudio || enPerfil ? 'text-[33px]' : 'text-[36px]'} />
           </div>
           {estudio ? (
             <>
@@ -201,29 +204,28 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
                       <h2 className={`${titulo.className} text-[32px] font-semibold leading-tight`}>Mis Estudios</h2>
                       <p className="text-sm text-neutral-600">Seleccioná un estudio para ver el detalle o descargar el archivo completo.</p>
                     </div>
-                    <p className={pastilla}>{estudios.length} {estudios.length === 1 ? 'archivo' : 'archivos'}</p>
+                    <p className={pastilla}>{pendientes ? `${pendientes} para ver` : `${estudios.length} ${estudios.length === 1 ? 'archivo' : 'archivos'}`}</p>
                   </div>
 
-                  {estudios.length === 0 ? (
-                    <p className={`${tarjeta} mt-6 p-16 text-center text-neutral-700`}>Cuando {clinica} cargue tu estudio, lo vas a encontrar acá.</p>
-                  ) : (
-                    <ul key={pagina} className="escalonado mt-6 grid grid-cols-4 gap-5">
-                      {estudios.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map((e) => (
-                        <li key={e.id}>
-                          <button onClick={() => ir(`estudio-${e.id}`)} className={`${tarjeta} eleva flex h-[203px] w-full flex-col justify-between p-6 text-left hover:border-[#4cc9e0]`}>
-                            <span className="flex w-full items-center justify-between gap-2">
-                              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={e.tipo_estudio} className="h-6 w-6" /></span>
-                              <span className={`${mono.className} truncate rounded-full bg-[#eaf1f2] px-3 py-1.5 text-xs text-[#005e70]`}>{e.estado === 'Completado' ? resumen(e) : 'En proceso'}</span>
-                            </span>
-                            <span className="w-full">
-                              <span className="line-clamp-2 text-lg font-semibold leading-snug">{e.tipo_estudio}</span>
-                              <span className="mt-1 flex items-center justify-between text-sm text-neutral-600">{fecha(e.fecha_estudio)} <ArrowRight aria-hidden className="h-4 w-4 text-[#005e70]" /></span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <ul key={pagina} className="escalonado mt-6 grid grid-cols-4 gap-5">
+                    {botones.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map(({ nombre, estudio: e }) => (
+                      <li key={e?.id ?? nombre}>
+                        <button onClick={() => { if (!e) return setVacio(nombre); if (e.estado === 'Completado') marcarVisto(e.id); ir(`estudio-${e.id}`); }} className={`${tarjeta} eleva flex h-[203px] w-full flex-col justify-between p-6 text-left hover:border-[#4cc9e0]`}>
+                          <span className="flex w-full items-center justify-between gap-2">
+                            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={nombre} className="h-6 w-6" /></span>
+                            {e && sinVer(e)
+                              ? <span className="latido rounded-full bg-[#005e70] px-3 py-1.5 text-xs font-bold text-white">Para ver</span>
+                              : <span className={`${mono.className} truncate rounded-full bg-[#eaf1f2] px-3 py-1.5 text-xs text-[#005e70]`}>{!e ? 'Sin cargar' : e.estado === 'Completado' ? resumen(e) : 'En proceso'}</span>}
+                          </span>
+                          <span className="w-full">
+                            <span className="line-clamp-2 text-lg font-semibold leading-snug">{nombre}</span>
+                            <span className="mt-1 flex items-center justify-between text-sm text-neutral-600">{e ? fecha(e.fecha_estudio) : 'Todavía no disponible'} <ArrowRight aria-hidden className="h-4 w-4 text-[#005e70]" /></span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {vacio && <p role="status" className="aparece mt-4 text-center text-sm text-neutral-700">Todavía no tenés {vacio} cargado. Cuando {clinica} lo suba, lo vas a ver acá.</p>}
 
                   {paginas > 1 && (
                     <nav aria-label="Más estudios" className="mt-6 flex items-center justify-center gap-4">

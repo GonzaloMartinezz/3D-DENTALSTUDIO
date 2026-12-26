@@ -5,16 +5,12 @@ export const texto = Instrument_Sans({ subsets: ['latin'] });
 export const titulo = Jost({ subsets: ['latin'] });
 export const mono = JetBrains_Mono({ subsets: ['latin'] });
 
-export function Logo({ className, marca = 'text-[0.345em]' }: { className: string; marca?: string }) {
+export function Logo({ className }: { className: string }) {
   return (
-    <div role="img" aria-label="Studio Dental Carcara y Martinez" className={`marca ${texto.className} flex w-max flex-col leading-[1.04] tracking-[-0.01em] text-white ${className}`}>
-      <span>studio</span>
+    <div role="img" aria-label="3D Dental Studio" className={`marca ${texto.className} flex w-max flex-col font-semibold leading-[0.92] tracking-[-0.045em] text-white ${className}`}>
+      <span>3D</span>
       <span>dental</span>
-      <span className="mt-[0.25em] flex items-center">
-        <span className="h-[0.07em] flex-1 bg-white" />
-        <span className="h-[0.27em] w-[0.27em] bg-[#4cd6f5]" />
-      </span>
-      <span className={`mt-[0.3em] font-bold leading-none tracking-[-0.03em] ${marca}`}>Carcara&amp;Martinez</span>
+      <span className="flex items-baseline">studio<span className="ml-[0.1em] h-[0.24em] w-[0.24em] bg-[#4cd6f5]" /></span>
     </div>
   );
 }

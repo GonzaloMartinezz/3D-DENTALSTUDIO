@@ -282,15 +282,13 @@ html { font-size: 106.25%; }
 /* Presentación inicial: cada parte llega desde un lado y se une en el centro */
 .intro { animation: intro-salida 0.4s ease-in 2.2s forwards; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
-.intro-arriba, .intro-abajo, .intro-izquierda, .intro-derecha, .intro-linea, .intro-signo {
+.intro-arriba, .intro-izquierda, .intro-abajo, .intro-signo {
   animation: intro-entrada 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .intro-arriba { --desde: translateY(-60vh); }
-.intro-abajo { --desde: translateY(60vh); }
-.intro-izquierda { --desde: translateX(-70vw); animation-delay: 0.35s; }
-.intro-derecha { --desde: translateX(70vw); animation-delay: 0.35s; }
-.intro-linea { --desde: scaleX(0); animation-delay: 0.7s; }
-.intro-signo { --desde: scale(0); animation-delay: 0.9s; }
+.intro-izquierda { --desde: translateX(-70vw); animation-delay: 0.25s; }
+.intro-abajo { --desde: translateY(60vh); animation-delay: 0.5s; }
+.intro-signo { --desde: scale(0); animation-delay: 0.95s; }
 @keyframes intro-entrada { from { opacity: 0; transform: var(--desde); } to { opacity: 1; transform: none; } }
 @keyframes intro-salida { to { opacity: 0; visibility: hidden; } }
 
@@ -313,8 +311,7 @@ html { font-size: 106.25%; }
 /* La marca se arma línea por línea, como en la presentación */
 .marca > span { animation: marca 0.9s var(--curva) backwards; animation-delay: calc(var(--espera, 0s) + 0.15s); --desde: translateX(60px); }
 .marca > span:nth-child(2) { --desde: translateX(-60px); animation-delay: calc(var(--espera, 0s) + 0.25s); }
-.marca > span:nth-child(3) { --desde: scaleX(0); animation-delay: calc(var(--espera, 0s) + 0.45s); }
-.marca > span:nth-child(4) { --desde: translateY(24px); animation-delay: calc(var(--espera, 0s) + 0.6s); }
+.marca > span:nth-child(3) { --desde: translateY(30px); animation-delay: calc(var(--espera, 0s) + 0.4s); }
 
 .sube { animation: sube 0.8s var(--curva) backwards; animation-delay: var(--espera, 0s); }
 .aurora { animation: aurora 1.4s var(--curva) backwards; animation-delay: var(--espera, 0s); transform-origin: 86% 42%; }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Marco, { jost } from '@/components/sitio/Marco';
 import Preguntas from '@/components/sitio/Preguntas';
 
-export const metadata: Metadata = { title: 'Preguntas frecuentes | Studio Dental' };
+export const metadata: Metadata = { title: 'Preguntas frecuentes | 3D Dental Studio' };
 
 export default function PreguntasPage() {
   return (

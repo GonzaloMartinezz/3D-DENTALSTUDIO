@@ -94,3 +94,40 @@ export function usePortal(estudios: Estudio[]) {
 
   return { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso };
 }
+
+// Los cuatro botones están siempre, tenga o no el paciente ese estudio cargado
+const CATEGORIAS = [
+  { nombre: 'Tomografía 3D CBCT', patron: /tomograf|cbct/i },
+  { nombre: 'Escaneo Intraoral 3D', patron: /escaneo|intraoral/i },
+  { nombre: 'Radiografía Panorámica', patron: /radiograf|panor/i },
+  { nombre: 'Plan de Tratamiento', patron: /plan|alineador/i },
+];
+
+// El cuarto botón se llama distinto en cada diseño
+export const botonesDe = (estudios: Estudio[], plan: string) => {
+  const categoria = (e: Estudio) => CATEGORIAS.findIndex((c) => c.patron.test(e.tipo_estudio));
+  return [
+    ...CATEGORIAS.flatMap<{ nombre: string; estudio: Estudio | null }>((c, i) => {
+      const propios = estudios.filter((e) => categoria(e) === i);
+      return propios.length ? propios.map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })) : [{ nombre: i === 3 ? plan : c.nombre, estudio: null }];
+    }),
+    ...estudios.filter((e) => categoria(e) === -1).map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })),
+  ];
+};
+
+const VISTOS = 'estudios-vistos';
+const leerVistos = () => { try { return localStorage.getItem(VISTOS) ?? ''; } catch { return ''; } };
+const sinSuscripcion = () => () => {};
+export const marcarVisto = (id: string) => {
+  const ids = leerVistos().split(',').filter(Boolean);
+  if (ids.includes(id)) return;
+  try { localStorage.setItem(VISTOS, [...ids, id].join(',')); } catch { /* sin almacenamiento: sigue el aviso */ }
+};
+
+/** Estudios listos que el paciente todavía no abrió. */
+export function useSinVer(estudios: Estudio[]) {
+  // null en el servidor: el aviso aparece recién en el dispositivo
+  const vistos = useSyncExternalStore(sinSuscripcion, leerVistos, () => null);
+  const sinVer = (e: Estudio) => vistos !== null && e.estado === 'Completado' && !vistos.split(',').includes(e.id);
+  return { sinVer, pendientes: estudios.filter(sinVer).length };
+}

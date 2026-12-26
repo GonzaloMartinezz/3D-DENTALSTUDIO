@@ -15,13 +15,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "C.O. Cárcara Martínez | Portal de Pacientes",
+  title: "3D Dental Studio | Portal de Pacientes",
   description: "Portal de visualización y descarga de estudios 3D y radiografías.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "C.O. Martínez",
+    title: "3D Dental Studio",
   },
 };
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { figtree } from '@/components/sitio/Sitio';
+import { texto } from '@/components/movil/Base';
 
 const CLAVE = 'intro-vista';
 const avisos = new Set<() => void>();
@@ -22,18 +22,13 @@ export default function Intro() {
   if (!visible) return null;
 
   return (
-    <button type="button" onClick={saltar} aria-label="Saltar la presentación" className={`${figtree.className} intro fixed inset-0 z-[200] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-white text-black`}>
-      <span aria-hidden className="flex flex-col items-stretch leading-[0.95]">
-        <span className="intro-arriba text-[clamp(3.5rem,17vw,9rem)] tracking-tight">3D studio</span>
-        <span className="intro-abajo text-[clamp(3.5rem,17vw,9rem)] tracking-tight">dental</span>
-        <span className="intro-linea mt-4 flex items-center">
-          <span className="h-[3px] flex-1 bg-black" />
-          <span className="h-6 w-6 bg-[#1EC0E0] sm:h-9 sm:w-9" />
-        </span>
-        <span className="mt-2 flex justify-center text-[clamp(1.4rem,6.5vw,3.4rem)] font-bold">
-          <span className="intro-izquierda">Carcara</span>
-          <span className="intro-signo">&amp;</span>
-          <span className="intro-derecha">Martinez</span>
+    <button type="button" onClick={saltar} aria-label="Saltar la presentación" className={`${texto.className} intro fixed inset-0 z-[200] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-white text-black`}>
+      <span aria-hidden className="flex flex-col items-start text-[clamp(4rem,20vw,10rem)] font-semibold leading-[0.92] tracking-[-0.045em]">
+        <span className="intro-arriba">3D</span>
+        <span className="intro-izquierda">dental</span>
+        <span className="flex items-baseline">
+          <span className="intro-abajo">studio</span>
+          <span className="intro-signo ml-[0.1em] h-[0.24em] w-[0.24em] bg-[#1EC0E0]" />
         </span>
       </span>
     </button>

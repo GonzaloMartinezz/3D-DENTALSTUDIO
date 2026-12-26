@@ -29,7 +29,7 @@ export default function Marco({ children, sinMarcaEnCelular = false, logoGrande 
         </div>
 
         <div className={`${sinMarcaEnCelular ? 'max-lg:!hidden ' : ''}relative flex h-36 shrink-0 items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_100%_80%_at_50%_62%,#00576a_0%,#057b91_52%,#6cc9d9_72%,rgba(108,201,217,0)_96%)] px-5 lg:absolute lg:left-[71%] lg:top-1/2 lg:h-auto lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-visible lg:bg-none lg:px-0 [@media(max-width:1023px)_and_(max-height:640px)]:hidden`}>
-          <Logo className={`pt-4 text-[1.9rem] lg:pt-0 ${logoGrande ? 'lg:text-[85px]' : 'lg:text-[70px]'}`} marca="text-[0.427em]" />
+          <Logo className={`pt-4 text-[1.9rem] lg:pt-0 ${logoGrande ? 'lg:text-[85px]' : 'lg:text-[70px]'}`} />
         </div>
       </div>
     </Escalada>
@@ -40,7 +40,7 @@ export function Bienvenida() {
   return (
     <h1 className={jost.className}>
       <span className="block text-2xl font-medium text-neutral-700 lg:text-[20px]">Bienvenidos a</span>
-      <span className="mt-1 block whitespace-nowrap text-[clamp(1.9rem,8vw,2.6rem)] font-bold uppercase leading-tight tracking-tight lg:text-[41px]">3D Studio Dental</span>
+      <span className="mt-1 block whitespace-nowrap text-[clamp(1.9rem,8vw,2.6rem)] font-bold uppercase leading-tight tracking-tight lg:text-[41px]">3D Dental Studio</span>
     </h1>
   );
 }

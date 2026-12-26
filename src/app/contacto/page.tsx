@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Marco, { boton, jost } from '@/components/sitio/Marco';
 import { REDES } from '@/lib/redes';
 
-export const metadata: Metadata = { title: 'Contacto | Studio Dental' };
+export const metadata: Metadata = { title: 'Contacto | 3D Dental Studio' };
 
 const MAPA = 'https://www.google.com/maps/search/?api=1&query=Rondeau+827+San+Miguel+de+Tucuman';
 
@@ -10,7 +10,7 @@ export default function ContactoPage() {
   return (
     <Marco>
       <h1 className={`${jost.className} text-3xl font-bold uppercase tracking-tight sm:text-4xl`}>Contacto</h1>
-      <p className="mt-4 text-lg text-neutral-700">Studio Dental Carcara &amp; Martinez<br />Rondeau 827 · San Miguel de Tucumán</p>
+      <p className="mt-4 text-lg text-neutral-700">3D Dental Studio<br />Rondeau 827 · San Miguel de Tucumán</p>
       <a href={MAPA} target="_blank" rel="noopener noreferrer" className={`mt-8 self-start rounded-full px-10 py-4 ${boton}`}>
         Cómo llegar
       </a>

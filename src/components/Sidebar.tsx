@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from '@/components/movil/Base';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -79,17 +80,11 @@ export default function Sidebar() {
 
         {/* Logo Section */}
         <div className="pt-8 pb-6 flex items-center justify-center px-4">
-          <div className="flex items-center gap-3 w-full">
-            <div className="w-8 h-8 text-brand-beige flex items-center justify-center flex-shrink-0">
-               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-full h-full">
-                 <path d="M12 21v-3" />
-                 <path d="M8 20c-1.5-1-3-3-4-5.5-.8-2-.9-4-.8-6C3.5 5 6 3 8.5 3c2.5 0 3.5 2.5 3.5 2.5S13 3 15.5 3 20.5 5 20.8 8.5c.1 2 0 4-.8 6-1 2.5-2.5 4.5-4 5.5" />
-               </svg>
-            </div>
-            {isOpen && (
-              <h1 className="text-white font-black text-sm tracking-widest whitespace-nowrap overflow-hidden transition-all duration-300">
-                3D DENTAL
-              </h1>
+          <div className="flex w-full items-center justify-center">
+            {isOpen ? (
+              <Logo className="text-[26px]" />
+            ) : (
+              <span role="img" aria-label="3D Dental Studio" className="flex items-baseline text-lg font-bold leading-none text-white">3D<span className="ml-0.5 h-1.5 w-1.5 bg-[#4cd6f5]" /></span>
             )}
           </div>
         </div>
