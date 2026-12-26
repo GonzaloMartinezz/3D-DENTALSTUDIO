@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Download, Loader2, Calendar, FileBox, AlertCircle, CheckCircle2, User, KeyRound, Eye, ScanSearch } from 'lucide-react';
 import { cerrarSesion, cambiarPassword } from '@/services/authService';
 import { esDicom, sePuedeVer } from '@/lib/constants';
+import { fechaVencimiento } from '@/lib/retencion';
 import type { Estudio, EstudioArchivo, Perfil } from '@/types';
 
 // El visor solo se carga cuando el paciente lo abre, así el portal entra rápido
@@ -56,28 +57,6 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
       router.refresh(); // limpia la marca de cambio obligatorio
     }
   };
-
-  if (perfil.debe_cambiar_password) {
-    return (
-      <form onSubmit={guardarPassword} className="w-full max-w-md mx-auto bg-brand-beige p-5 sm:p-8 rounded-[2rem] border border-brand-brown/10 shadow-lg space-y-4">
-        <h1 className="text-2xl font-black text-brand-brown">Elegí tu contraseña</h1>
-        <p className="text-sm text-brand-dark/60">Por seguridad, elegí una contraseña propia en lugar de tu DNI (mínimo 10 caracteres, sin incluir el DNI).</p>
-        <input
-          type="password"
-          required
-          minLength={10}
-          autoComplete="new-password"
-          value={nuevaPassword}
-          onChange={(e) => setNuevaPassword(e.target.value)}
-          placeholder="Nueva contraseña"
-          className="w-full bg-brand-beige/40 border border-brand-brown/20 rounded-xl px-4 py-3 text-sm text-brand-dark placeholder:text-brand-dark/40 focus:outline-none focus:border-brand-brown"
-        />
-        <button type="submit" className="w-full bg-brand-brown text-brand-beige font-black py-3 rounded-xl hover:bg-brand-dark transition-colors">Guardar y continuar</button>
-        {mensajePassword && !mensajePassword.ok && <p role="alert" className="text-sm font-bold text-red-600">{mensajePassword.texto}</p>}
-        <button type="button" onClick={salir} className="text-xs text-brand-dark/50 hover:text-brand-brown underline">Cerrar sesión</button>
-      </form>
-    );
-  }
 
   const enProceso = estudios.filter((e) => e.estado !== 'Completado');
 
@@ -165,6 +144,12 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
                   <h3 className="font-black text-xl sm:text-2xl text-brand-brown mb-2 leading-tight">{estudio.tipo_estudio}</h3>
                   {estudio.notas && <p className="text-sm text-brand-dark/60 mb-6 leading-relaxed">{estudio.notas}</p>}
                 </div>
+
+                {listo && (
+                  <p className="mt-3 text-xs font-semibold text-amber-700">
+                    Descargalo antes del {fechaVencimiento(estudio.creado_en).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })}. Después se borra del portal.
+                  </p>
+                )}
 
                 {listo && estudio.archivos.some((a) => esDicom(a.nombre)) && (
                   <button

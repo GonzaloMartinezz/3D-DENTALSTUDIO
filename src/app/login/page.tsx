@@ -51,7 +51,7 @@ function LoginForm() {
 
           <form onSubmit={handleLogin} className="w-full max-w-md justify-self-center rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl sm:p-8">
             <h2 className="text-2xl font-semibold">Portal de pacientes</h2>
-            <p className="mb-6 mt-1 text-sm text-white/60">La primera vez, tu contraseña es tu DNI.</p>
+            <p className="mb-6 mt-1 text-sm text-white/60">Tu contraseña es tu número de DNI.</p>
 
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm font-semibold text-red-300">{error}</p>}
 

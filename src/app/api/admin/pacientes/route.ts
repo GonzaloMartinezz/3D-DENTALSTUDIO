@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!dniValido(dni)) return NextResponse.json({ error: 'DNI inválido (5 a 20 letras o números).' }, { status: 400 });
   if (nombre.length < 3) return NextResponse.json({ error: 'Ingresá el nombre completo.' }, { status: 400 });
 
-  // Contraseña inicial = DNI. El paciente elige una propia en su primer ingreso.
+  // La contraseña del paciente es su DNI (decisión de la clínica)
   const password = dni;
   const admin = createAdminClient();
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   const { data: perfil, error: errorPerfil } = await admin
     .from('perfiles')
-    .insert({ id: creado.user.id, dni, nombre_completo: nombre, email_contacto: emailContacto, telefono, rol: 'paciente', debe_cambiar_password: true })
+    .insert({ id: creado.user.id, dni, nombre_completo: nombre, email_contacto: emailContacto, telefono, rol: 'paciente', debe_cambiar_password: false })
     .select()
     .single();
 

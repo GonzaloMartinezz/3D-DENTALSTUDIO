@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Preguntas frecuentes | Studio Dental
 const PREGUNTAS = [
   [
     "¿Cómo ingreso a ver mis estudios?",
-    "En Inicio, escribí tu DNI. La primera vez, la contraseña también es tu DNI, y después elegís una propia."
+    "En Inicio, escribí tu DNI como usuario y también como contraseña."
   ],
   [
     "Olvidé mi contraseña. ¿Qué hago?",
@@ -27,6 +27,10 @@ const PREGUNTAS = [
   [
     "¿Puedo enviárselo a mi odontólogo?",
     "Sí. Descargalo y compartilo con el profesional que elijas."
+  ],
+  [
+    "¿Por cuánto tiempo está disponible mi estudio?",
+    "Tres meses desde que se sube. Descargalo y guardalo antes, porque después se borra del portal."
   ],
   [
     "No aparece mi estudio",

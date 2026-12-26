@@ -15,12 +15,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'Paciente no encontrado.' }, { status: 404 });
   }
 
-  // Restablecer vuelve a la contraseña inicial (el DNI) y obliga a elegir una nueva
+  // Restablecer vuelve la contraseña al DNI
   const password = perfil.dni;
   const { error: errorUpdate } = await admin.auth.admin.updateUserById(id, { password });
   if (errorUpdate) return NextResponse.json({ error: errorUpdate.message }, { status: 500 });
 
-  await admin.from('perfiles').update({ debe_cambiar_password: true }).eq('id', id);
+  await admin.from('perfiles').update({ debe_cambiar_password: false }).eq('id', id);
 
   return NextResponse.json({ password });
 }
