@@ -472,7 +472,7 @@ export default function PortalEnvio({
 
         {!estudioExistente && (
           <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-brand-beige/30 p-3 text-sm">
-            <input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} disabled={enviando} className="mt-0.5 h-4 w-4 accent-[#6B4F3A]" />
+            <input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} disabled={enviando} className="mt-0.5 h-4 w-4 accent-[#0B4A6F]" />
             <span><strong>Publicar al terminar</strong><br /><span className="text-brand-dark/60">El paciente lo verá y podrá descargarlo apenas finalice la subida.</span></span>
           </label>
         )}

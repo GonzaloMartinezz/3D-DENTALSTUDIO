@@ -141,12 +141,12 @@ export default function VisorDicom({ archivos, titulo, onCerrar }: { archivos: A
         {cortes.length > 1 && (
           <label className="flex items-center gap-3 text-xs">
             <span className="w-24 shrink-0">Corte {indice + 1}/{cortes.length}</span>
-            <input type="range" min={0} max={cortes.length - 1} value={indice} onChange={(e) => setIndice(Number(e.target.value))} className="w-full accent-[#E6D5BE]" />
+            <input type="range" min={0} max={cortes.length - 1} value={indice} onChange={(e) => setIndice(Number(e.target.value))} className="w-full accent-[#1EC0E0]" />
           </label>
         )}
         <div className="grid gap-2 text-xs sm:grid-cols-2">
-          <label className="flex items-center gap-3"><span className="w-24 shrink-0">Brillo</span><input type="range" min={-0.5} max={0.5} step={0.01} value={brillo} onChange={(e) => setBrillo(Number(e.target.value))} className="w-full accent-[#E6D5BE]" /></label>
-          <label className="flex items-center gap-3"><span className="w-24 shrink-0">Contraste</span><input type="range" min={0.3} max={4} step={0.05} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} className="w-full accent-[#E6D5BE]" /></label>
+          <label className="flex items-center gap-3"><span className="w-24 shrink-0">Brillo</span><input type="range" min={-0.5} max={0.5} step={0.01} value={brillo} onChange={(e) => setBrillo(Number(e.target.value))} className="w-full accent-[#1EC0E0]" /></label>
+          <label className="flex items-center gap-3"><span className="w-24 shrink-0">Contraste</span><input type="range" min={0.3} max={4} step={0.05} value={contraste} onChange={(e) => setContraste(Number(e.target.value))} className="w-full accent-[#1EC0E0]" /></label>
         </div>
         <div className="flex items-center justify-center gap-3">
           <button onClick={() => setZoom((z) => limitar(z / 1.4))} className={boton} aria-label="Achicar"><Minus className="h-5 w-5" /></button>

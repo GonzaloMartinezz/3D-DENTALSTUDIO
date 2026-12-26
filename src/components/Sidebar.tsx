@@ -34,7 +34,7 @@ export default function Sidebar() {
     .split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 
   // Hide sidebar on root/login page
-  if (pathname === '/' || pathname === '/login' || pathname.startsWith('/admin') || pathname.startsWith('/paciente') || pathname === '/mfa') {
+  if (pathname === '/' || pathname === '/login' || pathname === '/preguntas' || pathname.startsWith('/admin') || pathname.startsWith('/paciente') || pathname === '/mfa') {
     return null;
   }
 

@@ -26,7 +26,7 @@ export default function AdminShell({ nombre, clinica, children }: { nombre: stri
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f3ec] text-brand-dark font-[family-name:var(--font-geist-sans)]">
+    <div className="min-h-screen bg-[#f4f8fa] text-brand-dark font-[family-name:var(--font-geist-sans)]">
       {/* Barra superior */}
       <header className="sticky top-0 z-30 bg-brand-brown text-brand-beige shadow-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">

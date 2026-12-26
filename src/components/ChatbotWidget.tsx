@@ -33,7 +33,7 @@ export default function ChatbotWidget() {
   };
 
   // Es un asistente para visitantes: no corresponde dentro del panel ni del portal con sesión
-  if (pathname.startsWith('/admin') || pathname.startsWith('/paciente') || pathname === '/mfa' || pathname === '/login') return null;
+  if (pathname === '/' || pathname === '/preguntas' || pathname.startsWith('/admin') || pathname.startsWith('/paciente') || pathname === '/mfa' || pathname === '/login') return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-50">

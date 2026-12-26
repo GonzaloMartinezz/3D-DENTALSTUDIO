@@ -100,7 +100,7 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
               </div>
             </div>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-brand-beige/30 p-3 text-sm">
-              <input type="checkbox" checked={cfg.publicar_por_defecto} onChange={(e) => setCfg({ ...cfg, publicar_por_defecto: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[#6B4F3A]" />
+              <input type="checkbox" checked={cfg.publicar_por_defecto} onChange={(e) => setCfg({ ...cfg, publicar_por_defecto: e.target.checked })} className="mt-0.5 h-4 w-4 accent-[#0B4A6F]" />
               <span><strong>Publicar automáticamente al enviar</strong><br /><span className="text-brand-dark/60">Si lo desmarcás, los estudios quedan ocultos hasta que los publiques a mano.</span></span>
             </label>
           </div>

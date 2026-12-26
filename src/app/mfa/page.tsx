@@ -66,7 +66,7 @@ export default function MfaPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f7f3ec] px-4 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-[#f4f8fa] px-4 py-8">
       <div className="w-full max-w-md bg-white text-brand-dark p-6 sm:p-8 rounded-3xl border border-brand-brown/10 shadow-xl">
         <div className="w-14 h-14 rounded-full bg-brand-beige flex items-center justify-center text-brand-brown mb-6">
           <ShieldCheck className="w-7 h-7" />

@@ -2,15 +2,11 @@
 
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
-import Link from 'next/link';
-import { Figtree } from 'next/font/google';
+import { Encabezado, Pie, figtree } from '@/components/sitio/Sitio';
 import { iniciarSesion } from '@/services/authService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Eye, EyeOff, Lock, User } from 'lucide-react';
-
-const figtree = Figtree({ subsets: ['latin'] });
 
 function LoginForm() {
   const router = useRouter();
@@ -36,16 +32,11 @@ function LoginForm() {
     router.refresh();
   };
 
-  const campo = 'h-14 rounded-xl border-0 bg-white pl-12 text-base font-medium text-neutral-900 focus-visible:ring-2 focus-visible:ring-[#1EC0E0]';
+  const campo = 'h-14 rounded-xl border border-white/15 bg-neutral-800 dark:bg-neutral-800 pl-12 text-base font-medium text-white caret-[#1EC0E0] placeholder:text-white/45 [&:-webkit-autofill]:[-webkit-text-fill-color:#fff] [&:-webkit-autofill]:shadow-[inset_0_0_0_100px_#262626] focus-visible:ring-2 focus-visible:ring-[#1EC0E0]';
 
   return (
     <div className={`${figtree.className} flex min-h-screen w-full flex-col bg-white text-neutral-900`}>
-      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10">
-        <Image src="/logo-studio-dental.webp" alt="Studio Dental Carcara y Martinez" width={2000} height={1300} priority className="h-16 w-auto sm:h-20" />
-        <Link href="/" className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold transition-colors hover:border-neutral-900">
-          ← Inicio
-        </Link>
-      </header>
+      <Encabezado />
 
       <main className="relative flex flex-1 items-center overflow-hidden bg-neutral-950 px-5 py-10 text-white sm:px-10">
         <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 bg-[#1EC0E0]/90 lg:h-[26rem] lg:w-[26rem]" />
@@ -72,7 +63,7 @@ function LoginForm() {
               <div className="relative">
                 <Lock aria-hidden className="absolute left-4 top-[1.125rem] z-10 h-5 w-5 text-neutral-400" />
                 <Input required aria-label="Contraseña" type={verPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} className={campo + ' pr-12'} />
-                <button type="button" onClick={() => setVerPassword((v) => !v)} aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100">
+                <button type="button" onClick={() => setVerPassword((v) => !v)} aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-lg text-white/60 hover:bg-white/10">
                   {verPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
@@ -87,10 +78,7 @@ function LoginForm() {
         </div>
       </main>
 
-      <footer className="flex flex-col items-center justify-between gap-1 px-5 py-4 text-xs text-neutral-500 sm:flex-row sm:px-10">
-        <span>Rondeau 827 · San Miguel de Tucumán</span>
-        <span>Studio Dental · Carcara &amp; Martinez</span>
-      </footer>
+      <Pie />
     </div>
   );
 }
