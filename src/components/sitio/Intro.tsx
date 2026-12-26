@@ -1,24 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { figtree } from '@/components/sitio/Sitio';
 
 const CLAVE = 'intro-vista';
+const avisos = new Set<() => void>();
+const suscribir = (aviso: () => void) => { avisos.add(aviso); return () => { avisos.delete(aviso); }; };
+const pendiente = () => !sessionStorage.getItem(CLAVE);
+const saltar = () => { sessionStorage.setItem(CLAVE, '1'); avisos.forEach((aviso) => aviso()); };
 
 // Se muestra una sola vez por visita, se saltea con un toque y respeta "reducir movimiento"
 export default function Intro() {
-  const [visible, setVisible] = useState(
-    () => typeof window !== 'undefined' && !sessionStorage.getItem(CLAVE) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const visible = useSyncExternalStore(suscribir, pendiente, () => true);
 
   useEffect(() => {
     if (!visible) return;
-    const t = setTimeout(() => { sessionStorage.setItem(CLAVE, '1'); setVisible(false); }, 2600);
+    const t = setTimeout(saltar, 2600);
     return () => clearTimeout(t);
   }, [visible]);
 
   if (!visible) return null;
-  const saltar = () => { sessionStorage.setItem(CLAVE, '1'); setVisible(false); };
 
   return (
     <button type="button" onClick={saltar} aria-label="Saltar la presentación" className={`${figtree.className} intro fixed inset-0 z-[200] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-white text-black`}>

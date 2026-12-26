@@ -16,7 +16,7 @@ export function Encabezado() {
       <nav aria-label="Principal" className="flex items-center gap-1">
         <Link href="/" className={enlace}>Inicio</Link>
         <Link href="/preguntas" className={enlace}>Preguntas</Link>
-        <a href="#redes" className={enlace}>Redes</a>
+        <Link href="/contacto" className={enlace}>Contacto</Link>
       </nav>
     </header>
   );
