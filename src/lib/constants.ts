@@ -31,6 +31,9 @@ export const limpiarBusqueda = (texto: string) =>
 /** Archivos que el navegador del paciente puede mostrar sin descargar (sin SVG/HTML: podrían ejecutar código). */
 export const sePuedeVer = (nombre: string) => /\.(pdf|jpe?g|png|webp|gif)$/i.test(nombre);
 
+/** DICOM sueltos (con o sin extensión, como los exportan algunos tomógrafos) o comprimidos en .zip. */
+export const esDicom = (nombre: string) => /\.(dcm|dicom|zip)$/i.test(nombre) || !/\.[a-z0-9]{1,5}$/i.test(nombre);
+
 export const nombreArchivoSeguro = (nombre: string) =>
   nombre
     .normalize('NFD')

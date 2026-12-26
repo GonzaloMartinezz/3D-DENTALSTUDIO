@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { Download, Loader2, Calendar, FileBox, AlertCircle, CheckCircle2, User, KeyRound, Eye } from 'lucide-react';
+import { Download, Loader2, Calendar, FileBox, AlertCircle, CheckCircle2, User, KeyRound, Eye, ScanSearch } from 'lucide-react';
 import { cerrarSesion, cambiarPassword } from '@/services/authService';
-import { sePuedeVer } from '@/lib/constants';
+import { esDicom, sePuedeVer } from '@/lib/constants';
 import type { Estudio, EstudioArchivo, Perfil } from '@/types';
+
+// El visor solo se carga cuando el paciente lo abre, así el portal entra rápido
+const VisorDicom = dynamic(() => import('@/components/VisorDicom'), { ssr: false });
 
 const formatearTamano = (bytes: number | null) => {
   if (!bytes) return '';
@@ -16,6 +20,8 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
   const router = useRouter();
   const [descargando, setDescargando] = useState<string | null>(null);
   const [errorDescarga, setErrorDescarga] = useState('');
+  const [visor, setVisor] = useState<{ titulo: string; archivos: EstudioArchivo[] } | null>(null);
+  const cerrarVisor = useCallback(() => setVisor(null), []);
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [mensajePassword, setMensajePassword] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -160,6 +166,15 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
                   {estudio.notas && <p className="text-sm text-brand-dark/60 mb-6 leading-relaxed">{estudio.notas}</p>}
                 </div>
 
+                {listo && estudio.archivos.some((a) => esDicom(a.nombre)) && (
+                  <button
+                    onClick={() => setVisor({ titulo: estudio.tipo_estudio, archivos: estudio.archivos.filter((a) => esDicom(a.nombre)) })}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-brand-brown bg-brand-beige/50 px-4 py-3 text-sm font-black text-brand-brown hover:bg-brand-beige"
+                  >
+                    <ScanSearch className="h-5 w-5" /> Ver imágenes
+                  </button>
+                )}
+
                 {listo && (
                   <ul className="mt-4 space-y-2">
                     {estudio.archivos.map((archivo) => (
@@ -194,6 +209,8 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
           })}
         </div>
       )}
+
+      {visor && <VisorDicom titulo={visor.titulo} archivos={visor.archivos} onCerrar={cerrarVisor} />}
     </div>
   );
 }

@@ -13,6 +13,7 @@ const csp = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   `connect-src 'self' ${supabaseUrl} ${supabaseWs}`.trim(),
+  "worker-src 'self' blob:", // descompresión de .zip del visor sin trabar la pantalla
   "frame-src https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",

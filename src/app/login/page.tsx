@@ -2,10 +2,15 @@
 
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Figtree } from 'next/font/google';
 import { iniciarSesion } from '@/services/authService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Lock, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, User } from 'lucide-react';
+
+const figtree = Figtree({ subsets: ['latin'] });
 
 function LoginForm() {
   const router = useRouter();
@@ -13,6 +18,7 @@ function LoginForm() {
   const [identificador, setIdentificador] = useState('');
   const [password, setPassword] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [verPassword, setVerPassword] = useState(false);
   const [error, setError] = useState(sinPerfil ? 'Tu cuenta no tiene un perfil asociado. Contactá a la clínica.' : '');
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -30,58 +36,61 @@ function LoginForm() {
     router.refresh();
   };
 
+  const campo = 'h-14 rounded-xl border-0 bg-white pl-12 text-base font-medium text-neutral-900 focus-visible:ring-2 focus-visible:ring-[#1EC0E0]';
+
   return (
-    <div className="min-h-screen w-full bg-brand-beige font-sans relative overflow-x-hidden flex">
-      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-50">
-        <button onClick={() => router.push('/')} className="bg-brand-brown/10 backdrop-blur-md px-4 py-2 rounded-full text-brand-brown font-black hover:bg-brand-brown hover:text-white flex items-center gap-2 shadow-sm transition-all duration-300">
-          ← Volver al Inicio
-        </button>
-      </div>
+    <div className={`${figtree.className} flex min-h-screen w-full flex-col bg-white text-neutral-900`}>
+      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10">
+        <Image src="/logo-studio-dental.webp" alt="Studio Dental Carcara y Martinez" width={2000} height={1300} priority className="h-16 w-auto sm:h-20" />
+        <Link href="/" className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold transition-colors hover:border-neutral-900">
+          ← Inicio
+        </Link>
+      </header>
 
-      <div className="relative w-full min-h-screen flex">
-        <div className="w-full md:w-1/2 min-h-screen flex items-center justify-center py-24 md:py-10">
-          <form onSubmit={handleLogin} className="flex flex-col items-center justify-center px-6 sm:px-14 text-center w-full max-w-md">
-            <div className="flex items-center gap-3 mb-8">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-brand-brown drop-shadow-md">
-                <path d="M12 21v-3" />
-                <path d="M8 20c-1.5-1-3-3-4-5.5-.8-2-.9-4-.8-6C3.5 5 6 3 8.5 3c2.5 0 3.5 2.5 3.5 2.5S13 3 15.5 3 20.5 5 20.8 8.5c.1 2 0 4-.8 6-1 2.5-2.5 4.5-4 5.5" />
-              </svg>
-              <h1 className="text-3xl font-black text-brand-brown tracking-tight">3D DENTAL</h1>
+      <main className="relative flex flex-1 items-center overflow-hidden bg-neutral-950 px-5 py-10 text-white sm:px-10">
+        <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 bg-[#1EC0E0]/90 lg:h-[26rem] lg:w-[26rem]" />
+        <div aria-hidden className="absolute bottom-10 left-0 hidden h-px w-1/2 bg-white/25 lg:block" />
+
+        <div className="relative mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-2">
+          <div className="hidden lg:block">
+            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-[#1EC0E0]">Entrega digital</p>
+            <h1 className="mt-4 text-6xl font-light leading-[1.05] tracking-tight">Tus estudios,<br />siempre a mano.</h1>
+            <p className="mt-5 max-w-sm text-lg text-white/70">Mirá y descargá tus radiografías y tomografías desde el celular o la computadora.</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="w-full max-w-md justify-self-center rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl sm:p-8">
+            <h2 className="text-2xl font-semibold">Portal de pacientes</h2>
+            <p className="mb-6 mt-1 text-sm text-white/60">Ingresá con tu DNI y tu contraseña.</p>
+
+            {error && <p role="alert" className="mb-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm font-semibold text-red-300">{error}</p>}
+
+            <div className="space-y-3">
+              <div className="relative">
+                <User aria-hidden className="absolute left-4 top-[1.125rem] z-10 h-5 w-5 text-neutral-400" />
+                <Input required aria-label="DNI" autoComplete="username" autoCapitalize="none" placeholder="DNI" value={identificador} onChange={(e) => setIdentificador(e.target.value)} className={campo} />
+              </div>
+              <div className="relative">
+                <Lock aria-hidden className="absolute left-4 top-[1.125rem] z-10 h-5 w-5 text-neutral-400" />
+                <Input required aria-label="Contraseña" type={verPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} className={campo + ' pr-12'} />
+                <button type="button" onClick={() => setVerPassword((v) => !v)} aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100">
+                  {verPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
 
-            <h2 className="text-3xl sm:text-4xl font-black text-brand-brown mb-2 drop-shadow-sm">Portal de Pacientes</h2>
-            <p className="text-sm text-brand-brown/60 mb-8 font-bold">Ingresá con tu DNI y la contraseña que te dio la clínica.</p>
-
-            {error && <span role="alert" className="text-red-600 text-sm mb-3 font-bold">{error}</span>}
-
-            <div className="w-full space-y-3">
-              <div className="relative w-full">
-                <User className="absolute left-4 top-3.5 w-5 h-5 text-brand-brown/50" />
-                <Input required autoComplete="username" placeholder="DNI" value={identificador} onChange={(e) => setIdentificador(e.target.value)} className="bg-white border-none pl-12 h-12 rounded-xl text-brand-dark font-medium shadow-sm focus-visible:ring-2 focus-visible:ring-brand-brown" />
-              </div>
-              <div className="relative w-full">
-                <Lock className="absolute left-4 top-3.5 w-5 h-5 text-brand-brown/50" />
-                <Input required type="password" autoComplete="current-password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} className="bg-white border-none pl-12 h-12 rounded-xl text-brand-dark font-medium shadow-sm focus-visible:ring-2 focus-visible:ring-brand-brown" />
-              </div>
-            </div>
-
-            <Button type="submit" disabled={cargando} className="mt-8 bg-brand-brown text-brand-beige hover:bg-brand-blue rounded-full px-14 py-6 text-sm font-black tracking-widest transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 w-full max-w-[280px]">
-              {cargando ? 'INGRESANDO...' : 'INGRESAR'}
+            <Button type="submit" disabled={cargando} className="mt-5 h-14 w-full rounded-xl bg-[#1EC0E0] text-base font-bold text-neutral-950 hover:bg-white">
+              {cargando ? 'Ingresando…' : 'Ingresar'}
             </Button>
 
-            <p className="mt-6 text-xs text-brand-brown/60 font-bold">¿Olvidaste tu contraseña? Pedí una nueva en recepción.</p>
+            <p className="mt-4 text-center text-xs text-white/50">¿Olvidaste tu contraseña? Pedí una nueva en recepción.</p>
           </form>
         </div>
+      </main>
 
-        <div className="hidden md:flex w-1/2 min-h-screen bg-brand-brown rounded-l-[150px] shadow-2xl relative overflow-hidden flex-col items-center justify-center px-14 text-center text-brand-beige">
-          <div className="absolute -top-32 -right-32 w-96 h-96 bg-brand-beige/10 rounded-full blur-3xl animate-pulse" />
-          <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-brand-blue/20 rounded-full blur-3xl" />
-          <h2 className="text-5xl font-black mb-6 drop-shadow-lg tracking-tight relative">Tus estudios, siempre a mano</h2>
-          <p className="text-lg font-bold leading-relaxed text-brand-beige/80 max-w-sm relative">
-            Descargá tus radiografías y tomografías de forma segura, cuando las necesites.
-          </p>
-        </div>
-      </div>
+      <footer className="flex flex-col items-center justify-between gap-1 px-5 py-4 text-xs text-neutral-500 sm:flex-row sm:px-10">
+        <span>Rondeau 827 · San Miguel de Tucumán</span>
+        <span>Studio Dental · Carcara &amp; Martinez</span>
+      </footer>
     </div>
   );
 }
