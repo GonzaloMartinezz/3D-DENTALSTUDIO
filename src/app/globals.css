@@ -293,3 +293,53 @@ html { font-size: 106.25%; }
 .intro-signo { --desde: scale(0); animation-delay: 0.9s; }
 @keyframes intro-entrada { from { opacity: 0; transform: var(--desde); } to { opacity: 1; transform: none; } }
 @keyframes intro-salida { to { opacity: 0; visibility: hidden; } }
+
+/* ---------- Movimiento de la web ----------
+   Las entradas usan "backwards": al terminar no dejan nada aplicado sobre el elemento. */
+:root { --curva: cubic-bezier(0.16, 1, 0.3, 1); }
+:root:has(.intro) { --espera: 2.2s; } /* si está la presentación, las entradas la esperan */
+
+.aparece, .escalonado > * {
+  animation: aparece 0.7s var(--curva) backwards;
+  animation-delay: calc(var(--espera, 0s) + var(--d, 0s));
+}
+.escalonado > :nth-child(2) { --d: 0.07s; }
+.escalonado > :nth-child(3) { --d: 0.14s; }
+.escalonado > :nth-child(4) { --d: 0.21s; }
+.escalonado > :nth-child(5) { --d: 0.28s; }
+.escalonado > :nth-child(6) { --d: 0.35s; }
+.escalonado > :nth-child(n + 7) { --d: 0.42s; }
+
+/* La marca se arma línea por línea, como en la presentación */
+.marca > span { animation: marca 0.9s var(--curva) backwards; animation-delay: calc(var(--espera, 0s) + 0.15s); --desde: translateX(60px); }
+.marca > span:nth-child(2) { --desde: translateX(-60px); animation-delay: calc(var(--espera, 0s) + 0.25s); }
+.marca > span:nth-child(3) { --desde: scaleX(0); animation-delay: calc(var(--espera, 0s) + 0.45s); }
+.marca > span:nth-child(4) { --desde: translateY(24px); animation-delay: calc(var(--espera, 0s) + 0.6s); }
+
+.sube { animation: sube 0.8s var(--curva) backwards; animation-delay: var(--espera, 0s); }
+.aurora { animation: aurora 1.4s var(--curva) backwards; animation-delay: var(--espera, 0s); transform-origin: 86% 42%; }
+
+.boton-vivo { position: relative; overflow: hidden; transition: transform 0.25s var(--curva), box-shadow 0.25s, background-color 0.25s; }
+.boton-vivo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%); transform: translateX(-110%); transition: transform 0.7s var(--curva); pointer-events: none; }
+.boton-vivo:hover { transform: translateY(-2px); }
+.boton-vivo:hover::after { transform: translateX(110%); }
+.boton-vivo:active { transform: scale(0.97); }
+.eleva { transition: translate 0.3s var(--curva), box-shadow 0.3s, border-color 0.3s, scale 0.15s; }
+.eleva:hover { translate: 0 -4px; box-shadow: 0 18px 34px -14px rgb(0 54 66 / 0.35); }
+.eleva:active { scale: 0.97; }
+
+/* Cambio de página: la anterior se aleja y la nueva se abre en círculo */
+::view-transition-old(.pagina-sale) { animation: pagina-sale 0.35s ease-in both; }
+::view-transition-new(.pagina-entra) { animation: pagina-entra 0.65s var(--curva) both; }
+
+@keyframes aparece { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } }
+@keyframes marca { from { opacity: 0; transform: var(--desde); filter: blur(8px); } }
+@keyframes sube { from { transform: translateY(45%); opacity: 0; } }
+@keyframes aurora { from { opacity: 0; transform: scale(1.25); } }
+@keyframes pagina-sale { to { opacity: 0; transform: scale(0.96); filter: blur(6px); } }
+@keyframes pagina-entra { from { clip-path: circle(0% at 25% 55%); } to { clip-path: circle(150% at 25% 55%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .aparece, .escalonado > *, .marca > span, .sube, .aurora { animation: none; }
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
+}

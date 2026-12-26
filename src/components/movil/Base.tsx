@@ -7,7 +7,7 @@ export const mono = JetBrains_Mono({ subsets: ['latin'] });
 
 export function Logo({ className, marca = 'text-[0.345em]' }: { className: string; marca?: string }) {
   return (
-    <div role="img" aria-label="Studio Dental Carcara y Martinez" className={`${texto.className} flex w-max flex-col leading-[1.04] tracking-[-0.01em] text-white ${className}`}>
+    <div role="img" aria-label="Studio Dental Carcara y Martinez" className={`marca ${texto.className} flex w-max flex-col leading-[1.04] tracking-[-0.01em] text-white ${className}`}>
       <span>studio</span>
       <span>dental</span>
       <span className="mt-[0.25em] flex items-center">

@@ -41,7 +41,7 @@ function LoginForm({ movil = false }: { movil?: boolean }) {
   const etiqueta = movil ? 'text-xs font-medium' : 'text-xs font-bold';
 
   return (
-    <form onSubmit={handleLogin} className={movil ? 'mt-1.5 w-full' : 'mt-6 w-full max-w-[384px]'}>
+    <form onSubmit={handleLogin} className={`escalonado ${movil ? 'mt-1.5 w-full' : 'mt-6 w-full max-w-[384px]'}`}>
       {error && <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
 
       <label htmlFor={`${id}dni`} className={etiqueta}>Usuario (DNI)</label>
@@ -77,7 +77,7 @@ export default function LoginPage() {
           </Link>
           <Logo className="text-[58px] [@media(max-height:800px)]:text-[40px] [@media(max-height:620px)]:hidden" />
         </div>
-        <div className="max-h-full shrink-0 overflow-y-auto rounded-t-[32px] bg-[linear-gradient(180deg,#ecefee,#eef6f6)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-12px_32px_rgba(0,30,40,0.25)]">
+        <div className="sube max-h-full shrink-0 overflow-y-auto rounded-t-[32px] bg-[linear-gradient(180deg,#ecefee,#eef6f6)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-12px_32px_rgba(0,30,40,0.25)]">
           <Manija />
           <h1 className={`${titulo.className} mt-1 text-2xl font-semibold`}>Iniciar Sesión</h1>
           <Suspense>

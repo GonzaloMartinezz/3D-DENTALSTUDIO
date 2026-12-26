@@ -32,6 +32,7 @@ const cabecerasSeguridad = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: { viewTransition: true }, // efecto al pasar de una página a otra
   async headers() {
     return [
       { source: "/:path*", headers: cabecerasSeguridad },

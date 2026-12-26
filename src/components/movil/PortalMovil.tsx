@@ -35,13 +35,13 @@ export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Per
   return (
     <div className={`${texto.className} flex h-dvh w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#003642_0%,#005061_55%)] text-[#10191c]`}>
       {estudio ? (
-        <header className="relative flex shrink-0 flex-col items-center pb-4 pt-7 [@media(max-height:720px)]:pt-4">
+        <header className="escalonado relative flex shrink-0 flex-col items-center pb-4 pt-7 [@media(max-height:720px)]:pt-4">
           <button onClick={() => ir('')} className={volver} aria-label="Volver a mis estudios"><ArrowLeft className="h-5 w-5" /></button>
           <Logo className="text-[34px] [@media(max-height:720px)]:text-[28px]" />
           <h1 className="mt-2 text-base font-bold text-white">Detalle de Estudio</h1>
         </header>
       ) : (
-        <header className="flex shrink-0 flex-col items-center pb-3 pt-9 text-center text-white [@media(max-height:780px)]:pb-3 [@media(max-height:780px)]:pt-4">
+        <header className="escalonado flex shrink-0 flex-col items-center pb-3 pt-9 text-center text-white [@media(max-height:780px)]:pb-3 [@media(max-height:780px)]:pt-4">
           <Logo className="text-[47px] [@media(max-height:780px)]:text-[32px]" />
           <p className="mt-5 text-[17px] font-semibold text-[#4cd6f5] [@media(max-height:780px)]:mt-3">Bienvenido/a,</p>
           <h1 className={`${titulo.className} max-w-[90%] truncate text-2xl font-semibold`}>{perfil.nombre_completo}</h1>
@@ -49,12 +49,12 @@ export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Per
         </header>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-t-[32px] bg-[linear-gradient(180deg,#ecefee,#eef6f6)] pt-4">
+      <div className="sube flex min-h-0 flex-1 flex-col rounded-t-[32px] bg-[linear-gradient(180deg,#ecefee,#eef6f6)] pt-4">
         {!estudio && <Manija />}
 
         <main className="min-h-0 flex-1 overflow-y-auto px-5 py-4 [@media(max-height:780px)]:py-2">
           {estudio ? (
-            <div className="space-y-3">
+            <div key={estudio.id} className="escalonado space-y-3">
               <div className={`${tarjeta} flex items-center gap-3 p-3`}>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={estudio.tipo_estudio} className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
@@ -110,7 +110,7 @@ export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Per
               {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
             </div>
           ) : enPerfil ? (
-            <div className="space-y-4">
+            <div className="escalonado space-y-4">
               <h2 className={`${titulo.className} text-lg font-semibold`}>Mi Perfil</h2>
               <dl className={`${tarjeta} space-y-3 p-4 text-sm`}>
                 {[['Nombre', perfil.nombre_completo], ['DNI', conPuntos(perfil.dni)], ['Email', perfil.email_contacto], ['Teléfono', perfil.telefono]].filter(([, v]) => v).map(([k, v]) => (
@@ -133,10 +133,10 @@ export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Per
               {estudios.length === 0 ? (
                 <p className={`${tarjeta} mt-4 p-6 text-center text-sm text-neutral-700`}>Cuando {clinica} cargue tu estudio, lo vas a encontrar acá.</p>
               ) : (
-                <ul className="mt-4 grid grid-cols-2 gap-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:gap-2">
+                <ul className="escalonado mt-4 grid grid-cols-2 gap-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:gap-2">
                   {estudios.map((e, i) => (
                     <li key={e.id}>
-                      <button onClick={() => ir(`estudio-${e.id}`)} className={`flex h-full min-h-[149px] [@media(max-height:780px)]:min-h-0 [@media(max-height:780px)]:p-3 w-full flex-col justify-between rounded-2xl border p-4 text-left shadow-sm ${i === 0 ? 'border-[#4cc9e0] bg-[#f5fcfd]' : 'border-[#e3ebeb] bg-white'}`}>
+                      <button onClick={() => ir(`estudio-${e.id}`)} className={`eleva flex h-full min-h-[149px] [@media(max-height:780px)]:min-h-0 [@media(max-height:780px)]:p-3 w-full flex-col justify-between rounded-2xl border p-4 text-left shadow-sm ${i === 0 ? 'border-[#4cc9e0] bg-[#f5fcfd]' : 'border-[#e3ebeb] bg-white'}`}>
                         <span className="flex items-start justify-between text-[#005e70]">
                           <span className="flex h-12 w-12 [@media(max-height:780px)]:h-9 [@media(max-height:780px)]:w-9 items-center justify-center rounded-[14px] bg-[#d9f4f8]"><Icono tipo={e.tipo_estudio} className="h-5 w-5" /></span>
                           <ArrowRight aria-hidden className="mt-4 h-4 w-4" />

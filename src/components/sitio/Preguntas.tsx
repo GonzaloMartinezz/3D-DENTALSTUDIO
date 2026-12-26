@@ -55,7 +55,7 @@ export default function Preguntas() {
 
   return (
     <div className="mt-4 w-full max-w-xl">
-      <div className="space-y-2" key={pagina}>
+      <div className="escalonado space-y-2" key={pagina}>
         {PREGUNTAS.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map(([pregunta, respuesta]) => (
           <details key={pregunta} name="pregunta" className="group rounded-3xl border border-neutral-300 bg-white px-5 py-3 open:border-[#005e70]">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold marker:hidden [&::-webkit-details-marker]:hidden">

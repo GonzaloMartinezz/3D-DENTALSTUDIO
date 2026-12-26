@@ -12,7 +12,7 @@ export default function Portada() {
       {/* Celular */}
       <div className={`${texto.className} relative flex h-dvh w-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#003440_0%,#005d70_52%,#4ad5f5_100%)] pb-8 lg:hidden`}>
         <Logo className="text-[58px]" />
-        <Link href="/login" className="absolute inset-x-5 bottom-[max(3rem,env(safe-area-inset-bottom))] flex h-[52px] items-center justify-center gap-3 rounded-full bg-[#003542] text-sm font-bold text-white shadow-xl shadow-[#003542]/30 [@media(max-height:700px)]:bottom-5">
+        <Link href="/login" className="aparece boton-vivo absolute inset-x-5 bottom-[max(3rem,env(safe-area-inset-bottom))] flex h-[52px] items-center justify-center gap-3 rounded-full bg-[#003542] text-sm font-bold text-white shadow-xl shadow-[#003542]/30 [@media(max-height:700px)]:bottom-5">
           Iniciar Sesión <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </div>

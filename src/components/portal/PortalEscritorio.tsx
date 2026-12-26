@@ -40,7 +40,7 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
   return (
     <>
       <Escalada ancho={1280} alto={800} className={`${texto.className} flex h-dvh w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#003642_0%,#004452_30%)] text-[#10191c]`}>
-        <header className={`relative mx-auto flex shrink-0 items-center justify-center text-center text-white ${ancho} ${estudio || enPerfil ? 'h-[127px]' : 'h-[154px]'}`}>
+        <header key={estudio?.id ?? (enPerfil ? 'perfil' : 'lista')} className={`aparece relative mx-auto flex shrink-0 items-center justify-center text-center text-white ${ancho} ${estudio || enPerfil ? 'h-[127px]' : 'h-[154px]'}`}>
           <div className="absolute left-0 top-1/2 -translate-y-1/2">
             <Logo className={estudio || enPerfil ? 'text-[33px]' : 'text-[36px]'} marca="text-[0.4em]" />
           </div>
@@ -65,13 +65,13 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
           )}
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col rounded-t-[40px] bg-[linear-gradient(180deg,#f0f2f1,#eff5f5)]">
+        <div className="sube flex min-h-0 flex-1 flex-col rounded-t-[40px] bg-[linear-gradient(180deg,#f0f2f1,#eff5f5)]">
           <main className="flex min-h-0 flex-1 flex-col items-center justify-center">
             <div className={ancho}>
               <Manija />
 
               {estudio ? (
-                <div className="mt-5 space-y-5">
+                <div key={estudio.id} className="escalonado mt-5 space-y-5">
                   <div className={`${tarjeta} flex items-center gap-4 p-6`}>
                     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={estudio.tipo_estudio} className="h-6 w-6" /></span>
                     <div className="min-w-0 flex-1">
@@ -145,7 +145,7 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
                   </div>
                 </div>
               ) : enPerfil ? (
-                <div className="mt-6">
+                <div className="escalonado mt-6">
                   <div className="flex items-center justify-between">
                     <h2 className={`${titulo.className} text-[22px] font-semibold`}>Datos del Paciente</h2>
                     <div className="flex gap-3">
@@ -195,7 +195,7 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
                   </div>
                 </div>
               ) : (
-                <div className="mt-8">
+                <div className="escalonado mt-8">
                   <div className="flex items-end justify-between">
                     <div>
                       <h2 className={`${titulo.className} text-[32px] font-semibold leading-tight`}>Mis Estudios</h2>
@@ -207,10 +207,10 @@ export default function PortalEscritorio({ perfil, estudios, clinica }: { perfil
                   {estudios.length === 0 ? (
                     <p className={`${tarjeta} mt-6 p-16 text-center text-neutral-700`}>Cuando {clinica} cargue tu estudio, lo vas a encontrar acá.</p>
                   ) : (
-                    <ul className="mt-6 grid grid-cols-4 gap-5">
+                    <ul key={pagina} className="escalonado mt-6 grid grid-cols-4 gap-5">
                       {estudios.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map((e) => (
                         <li key={e.id}>
-                          <button onClick={() => ir(`estudio-${e.id}`)} className={`${tarjeta} flex h-[203px] w-full flex-col justify-between p-6 text-left hover:border-[#4cc9e0]`}>
+                          <button onClick={() => ir(`estudio-${e.id}`)} className={`${tarjeta} eleva flex h-[203px] w-full flex-col justify-between p-6 text-left hover:border-[#4cc9e0]`}>
                             <span className="flex w-full items-center justify-between gap-2">
                               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#d9f4f8] text-[#005e70]"><Icono tipo={e.tipo_estudio} className="h-6 w-6" /></span>
                               <span className={`${mono.className} truncate rounded-full bg-[#eaf1f2] px-3 py-1.5 text-xs text-[#005e70]`}>{e.estado === 'Completado' ? resumen(e) : 'En proceso'}</span>
