@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
 import * as tus from 'tus-js-client';
-import { AlertTriangle, CheckCircle2, Copy, File as FileIcon, Loader2, Search, Send, UploadCloud, UserCheck, UserPlus, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, File as FileIcon, Loader2, Mail, Search, Send, UploadCloud, UserCheck, UserPlus, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SUPABASE_URL } from '@/lib/supabase/env';
 import { BUCKET_ESTUDIOS, dniValido, nombreArchivoSeguro, normalizarDni } from '@/lib/constants';
@@ -286,6 +286,13 @@ export default function PortalEnvio({
 
   // ---------- Pantalla de éxito ----------
   if (resultado) {
+    // El aviso lleva el enlace al portal, nunca los archivos: pesan demasiado y son datos de salud
+    const para = encodeURIComponent(paciente?.email_contacto ?? '');
+    const asunto = encodeURIComponent('Tu estudio ya está disponible');
+    const cuerpo = encodeURIComponent(
+      `Hola ${resultado.paciente}:\n\nTu estudio (${resultado.tipo}) ya está disponible para descargar.\n\n` +
+      `Ingresá con tu DNI y contraseña en:\n${typeof window === 'undefined' ? '' : window.location.origin}/login\n\n3D Dental Studio`,
+    );
     return (
       <div className={`${tarjeta} mx-auto max-w-xl p-8 text-center`} role="status">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-700"><CheckCircle2 className="h-9 w-9" /></div>
@@ -297,7 +304,13 @@ export default function PortalEnvio({
         <p className="mt-3 text-sm font-bold">
           {resultado.publicado ? <span className="text-green-700">Ya está disponible en su cuenta para descargar.</span> : <span className="text-yellow-700">Quedó sin publicar: el paciente todavía no lo ve.</span>}
         </p>
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        {resultado.publicado && (
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <a href={`mailto:${para}?subject=${asunto}&body=${cuerpo}`} className={btnPrimario}><Mail className="h-4 w-4" /> Avisar por email</a>
+            <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${para}&su=${asunto}&body=${cuerpo}`} target="_blank" rel="noopener noreferrer" className={btnSecundario}>Abrir en Gmail</a>
+          </div>
+        )}
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <button onClick={reiniciar} className={btnPrimario}><Send className="h-4 w-4" /> Enviar otro estudio</button>
           <Link href="/admin/estudios" className={btnSecundario}>Ver en Estudios</Link>
         </div>
