@@ -51,7 +51,7 @@ function LoginForm() {
 
           <form onSubmit={handleLogin} className="w-full max-w-md justify-self-center rounded-3xl border border-white/10 bg-neutral-900 p-6 shadow-2xl sm:p-8">
             <h2 className="text-2xl font-semibold">Portal de pacientes</h2>
-            <p className="mb-6 mt-1 text-sm text-white/60">Ingresá con tu DNI y tu contraseña.</p>
+            <p className="mb-6 mt-1 text-sm text-white/60">La primera vez, tu contraseña es tu DNI.</p>
 
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm font-semibold text-red-300">{error}</p>}
 
@@ -73,7 +73,7 @@ function LoginForm() {
               {cargando ? 'Ingresando…' : 'Ingresar'}
             </Button>
 
-            <p className="mt-4 text-center text-xs text-white/50">¿Olvidaste tu contraseña? Pedí una nueva en recepción.</p>
+            <p className="mt-4 text-center text-xs text-white/50">¿Olvidaste tu contraseña? Pedí en recepción que la restablezcan.</p>
           </form>
         </div>
       </main>

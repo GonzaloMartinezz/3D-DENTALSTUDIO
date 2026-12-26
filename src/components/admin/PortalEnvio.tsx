@@ -375,8 +375,8 @@ export default function PortalEnvio({
                 <div className="rounded-xl border border-brand-brown/20 bg-brand-blue-light p-4 text-sm" role="status">
                   <p className="font-bold text-brand-blue-dark">Cuenta creada. Entregale estos datos al paciente:</p>
                   <p className="mt-2">Usuario (DNI): <strong>{credencial.dni}</strong></p>
-                  <p>Contraseña temporal: <strong className="font-mono">{credencial.password}</strong></p>
-                  <p className="mt-1 text-xs text-brand-dark/60">Es la única vez que se muestra. En su primer ingreso deberá elegir una contraseña propia.</p>
+                  <p>Contraseña inicial (su DNI): <strong className="font-mono">{credencial.password}</strong></p>
+                  <p className="mt-1 text-xs text-brand-dark/60">En su primer ingreso deberá elegir una contraseña propia.</p>
                   <button onClick={copiarCredencial} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand-brown underline"><Copy className="h-3 w-3" /> Copiar datos</button>
                 </div>
               )}

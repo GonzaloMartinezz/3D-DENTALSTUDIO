@@ -61,7 +61,7 @@ export default function PatientStudies({ perfil, estudios, mensaje, telefono, cl
     return (
       <form onSubmit={guardarPassword} className="w-full max-w-md mx-auto bg-brand-beige p-5 sm:p-8 rounded-[2rem] border border-brand-brown/10 shadow-lg space-y-4">
         <h1 className="text-2xl font-black text-brand-brown">Elegí tu contraseña</h1>
-        <p className="text-sm text-brand-dark/60">Por seguridad, reemplazá la contraseña temporal que te dio la clínica por una propia (mínimo 10 caracteres).</p>
+        <p className="text-sm text-brand-dark/60">Por seguridad, elegí una contraseña propia en lugar de tu DNI (mínimo 10 caracteres, sin incluir el DNI).</p>
         <input
           type="password"
           required

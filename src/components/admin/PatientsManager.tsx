@@ -37,7 +37,6 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
         nombre_completo: f.get('nombre'),
         email_contacto: f.get('email'),
         telefono: f.get('telefono'),
-        password: f.get('password'),
       }),
     });
     const json = await res.json();
@@ -69,10 +68,10 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
   };
 
   const nuevaClave = async (p: PacienteFila) => {
-    if (!window.confirm(`¿Generar una contraseña nueva para ${p.nombre_completo}? La anterior dejará de funcionar y deberá elegir otra al ingresar.`)) return;
+    if (!window.confirm(`¿Restablecer la contraseña de ${p.nombre_completo}? Volverá a ser su DNI y deberá elegir otra al ingresar.`)) return;
     const res = await fetch(`/api/admin/pacientes/${p.id}/password`, { method: 'POST' });
     const json = await res.json();
-    if (!res.ok) return window.alert(json.error ?? 'No se pudo generar la contraseña');
+    if (!res.ok) return window.alert(json.error ?? 'No se pudo restablecer la contraseña');
     setCredencial({ nombre: p.nombre_completo, dni: p.dni, password: json.password });
   };
 
@@ -82,7 +81,7 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
     <div className="flex items-center justify-end gap-1">
       <Link href={`/admin/portal?dni=${p.dni}`} title="Enviar un estudio" aria-label={`Enviar estudio a ${p.nombre_completo}`} className={btnIcono}><Send className="h-4 w-4" /></Link>
       <button onClick={() => { setError(''); setEditando(p); }} title="Editar datos" aria-label={`Editar ${p.nombre_completo}`} className={btnIcono}><Pencil className="h-4 w-4" /></button>
-      <button onClick={() => nuevaClave(p)} title="Generar nueva contraseña" aria-label={`Nueva contraseña para ${p.nombre_completo}`} className={btnIcono}><KeyRound className="h-4 w-4" /></button>
+      <button onClick={() => nuevaClave(p)} title="Restablecer contraseña al DNI" aria-label={`Restablecer contraseña de ${p.nombre_completo}`} className={btnIcono}><KeyRound className="h-4 w-4" /></button>
     </div>
   );
 
@@ -149,7 +148,6 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
               <div><label className={etiqueta} htmlFor="np-email">Email (opcional)</label><input id="np-email" name="email" type="email" className={campo} /></div>
               <div><label className={etiqueta} htmlFor="np-tel">Teléfono (opcional)</label><input id="np-tel" name="telefono" className={campo} /></div>
             </div>
-            <div><label className={etiqueta} htmlFor="np-pass">Contraseña (vacío = generar una)</label><input id="np-pass" name="password" minLength={8} autoComplete="off" className={campo} placeholder="Se genera automáticamente" /></div>
             {error && <p role="alert" className="text-sm font-bold text-red-600">{error}</p>}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={cerrar} className={btnSecundario}>Cancelar</button>
@@ -182,9 +180,9 @@ export default function PatientsManager({ pacientes, total, pagina, porPagina, q
           <div className="space-y-2 rounded-xl bg-brand-blue-light p-4 text-sm" role="status">
             <p className="font-bold text-brand-blue-dark">{credencial.nombre}</p>
             <p>Usuario (DNI): <strong>{credencial.dni}</strong></p>
-            <p>Contraseña temporal: <strong className="font-mono">{credencial.password}</strong></p>
+            <p>Contraseña inicial (su DNI): <strong className="font-mono">{credencial.password}</strong></p>
           </div>
-          <p className="mt-3 text-xs text-brand-dark/60">Es la única vez que se muestra. En su primer ingreso el paciente deberá elegir una contraseña propia.</p>
+          <p className="mt-3 text-xs text-brand-dark/60">En su primer ingreso el paciente deberá elegir una contraseña propia.</p>
           <div className="mt-4 flex justify-end gap-2">
             <button onClick={copiar} className={btnSecundario}><Copy className="h-4 w-4" /> Copiar datos</button>
             <button onClick={() => setCredencial(null)} className={btnPrimario}>Listo</button>

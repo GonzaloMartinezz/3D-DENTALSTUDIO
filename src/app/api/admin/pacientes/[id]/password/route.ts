@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiRequerirAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { generarPasswordTemporal } from '@/lib/password';
 
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await apiRequerirAdmin();
@@ -11,12 +10,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const admin = createAdminClient();
 
   // Solo cuentas de pacientes: nunca resetear la de otro admin desde acá.
-  const { data: perfil } = await admin.from('perfiles').select('rol').eq('id', id).maybeSingle();
+  const { data: perfil } = await admin.from('perfiles').select('rol, dni').eq('id', id).maybeSingle();
   if (!perfil || perfil.rol !== 'paciente') {
     return NextResponse.json({ error: 'Paciente no encontrado.' }, { status: 404 });
   }
 
-  const password = generarPasswordTemporal();
+  // Restablecer vuelve a la contraseña inicial (el DNI) y obliga a elegir una nueva
+  const password = perfil.dni;
   const { error: errorUpdate } = await admin.auth.admin.updateUserById(id, { password });
   if (errorUpdate) return NextResponse.json({ error: errorUpdate.message }, { status: 500 });
 

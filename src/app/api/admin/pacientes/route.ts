@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { apiRequerirAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { dniValido, identificadorAEmail, normalizarDni } from '@/lib/constants';
-import { generarPasswordTemporal } from '@/lib/password';
 
 export async function POST(request: Request) {
   const { error } = await apiRequerirAdmin();
@@ -13,15 +12,12 @@ export async function POST(request: Request) {
   const nombre = String(body?.nombre_completo ?? '').trim();
   const emailContacto = String(body?.email_contacto ?? '').trim() || null;
   const telefono = String(body?.telefono ?? '').trim() || null;
-  const passwordIngresada = String(body?.password ?? '');
 
   if (!dniValido(dni)) return NextResponse.json({ error: 'DNI inválido (5 a 20 letras o números).' }, { status: 400 });
   if (nombre.length < 3) return NextResponse.json({ error: 'Ingresá el nombre completo.' }, { status: 400 });
-  if (passwordIngresada && passwordIngresada.length < 8) {
-    return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, { status: 400 });
-  }
 
-  const password = passwordIngresada || generarPasswordTemporal();
+  // Contraseña inicial = DNI. El paciente elige una propia en su primer ingreso.
+  const password = dni;
   const admin = createAdminClient();
 
   const { data: creado, error: errorAuth } = await admin.auth.admin.createUser({
