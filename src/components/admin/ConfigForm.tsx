@@ -7,7 +7,7 @@ import { BellRing, Building2, ListChecks, LogOut, Plus, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Config } from '@/lib/config';
 import { titulo } from '@/components/movil/Base';
-import { botonW, btnSecundario, CabeceraWeb } from '@/components/admin/ui';
+import { botonW, CabeceraWeb } from '@/components/admin/ui';
 
 export interface EventoActividad { id: number; accion: string; entidad: string; creado_en: string; usuario: { nombre_completo: string } | null }
 
@@ -21,8 +21,6 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
 
-  const [clave, setClave] = useState('');
-  const [mensajeClave, setMensajeClave] = useState<{ ok: boolean; texto: string } | null>(null);
 
   const agregarTipo = () => {
     const t = tipoNuevo.trim();
@@ -48,14 +46,6 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
     if (error) return setMensaje({ ok: false, texto: 'No se pudo guardar: ' + error.message });
     setMensaje({ ok: true, texto: 'Configuración guardada.' });
     router.refresh();
-  };
-
-  const cambiarClave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { error } = await createClient().auth.updateUser({ password: clave });
-    if (error) return setMensajeClave({ ok: false, texto: error.message });
-    setClave('');
-    setMensajeClave({ ok: true, texto: 'Contraseña actualizada.' });
   };
 
   const cerrarEnTodos = async () => {
@@ -152,11 +142,6 @@ export default function ConfigForm({ config, actividad }: { config: Config; acti
       <details className={plegable}>
         <summary className={resumenPlegable}>Mi cuenta y actividad</summary>
         <div className="space-y-4 pb-5">
-          <form onSubmit={cambiarClave} className="space-y-2">
-            <input type="password" aria-label="Nueva contraseña" minLength={10} required autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} className={entrada} placeholder="Nueva contraseña (mínimo 10)" />
-            <button type="submit" className={btnSecundario}>Cambiar contraseña</button>
-            {mensajeClave && <p role="status" className={`text-sm font-bold ${mensajeClave.ok ? 'text-green-700' : 'text-red-700'}`}>{mensajeClave.texto}</p>}
-          </form>
           <ul className="divide-y divide-[#e3eef1]">
             {actividad.map((a) => (
               <li key={a.id} className="flex justify-between gap-3 py-2 text-sm">

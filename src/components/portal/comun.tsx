@@ -3,7 +3,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Box, FileText, Scan } from 'lucide-react';
-import { cambiarPassword, cerrarSesion } from '@/services/authService';
+import { cerrarSesion } from '@/services/authService';
 import { esDicom, sePuedeVer } from '@/lib/constants';
 import type { Estudio, EstudioArchivo } from '@/types';
 
@@ -58,8 +58,6 @@ export function usePortal(estudios: Estudio[]) {
   const [descargando, setDescargando] = useState('');
   const [elegir, setElegir] = useState('');
   const [error, setError] = useState('');
-  const [nueva, setNueva] = useState('');
-  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
 
   const descargar = async (archivo: EstudioArchivo) => {
     setDescargando(archivo.id);
@@ -85,14 +83,7 @@ export function usePortal(estudios: Estudio[]) {
     router.refresh();
   };
 
-  const guardar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { error } = await cambiarPassword(nueva);
-    setAviso(error ? { ok: false, texto: error.message } : { ok: true, texto: 'Contraseña actualizada.' });
-    if (!error) setNueva('');
-  };
-
-  return { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso };
+  return { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir };
 }
 
 // Hay un botón por cada tipo de Configuración, tenga o no el paciente ese estudio cargado.

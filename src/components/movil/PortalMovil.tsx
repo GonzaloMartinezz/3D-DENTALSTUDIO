@@ -15,7 +15,7 @@ const volver = 'absolute left-4 top-5 flex h-10 w-10 items-center justify-center
 const tarjeta = 'rounded-2xl border border-[#e3ebeb] bg-white shadow-sm';
 
 export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau 827', tipos }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string; tipos: string[] }) {
-  const { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso } = usePortal(estudios);
+  const { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir } = usePortal(estudios);
 
   const [vacio, setVacio] = useState('');
   const { sinVer, pendientes } = useSinVer(estudios);
@@ -123,12 +123,6 @@ export default function PortalMovil({ perfil, estudios, clinica, sede = 'Rondeau
                   <div key={k as string} className="flex justify-between gap-4"><dt className="text-neutral-600">{k}</dt><dd className="break-all text-right font-bold">{v}</dd></div>
                 ))}
               </dl>
-              <form onSubmit={guardar} className={`${tarjeta} space-y-3 p-4`}>
-                <label htmlFor="nueva-clave" className="text-sm font-bold">Cambiar contraseña</label>
-                <input id="nueva-clave" type="password" required minLength={10} autoComplete="new-password" placeholder="Mínimo 10 caracteres" value={nueva} onChange={(e) => setNueva(e.target.value)} className="h-12 w-full rounded-full border border-neutral-400 bg-white px-5 text-base focus:outline-none focus:ring-2 focus:ring-[#005e70]" />
-                <button type="submit" className="h-12 w-full rounded-full bg-[#005e70] text-sm font-bold text-white">Guardar</button>
-                {aviso && <p role="status" className={`text-sm font-semibold ${aviso.ok ? 'text-green-700' : 'text-red-700'}`}>{aviso.texto}</p>}
-              </form>
             </div>
           ) : (
             <>

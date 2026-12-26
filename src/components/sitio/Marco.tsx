@@ -6,12 +6,12 @@ import Escalada from '@/components/sitio/Escalada';
 export const jost = Jost({ subsets: ['latin'] });
 export const boton = 'bg-[#005e70] text-base font-bold text-white shadow-lg shadow-[#005e70]/30 boton-vivo hover:bg-[#00475a]';
 
-const enlace = 'rounded-full px-3 py-3 text-[15px] font-semibold text-neutral-900 hover:bg-black/5';
+const enlace = 'rounded-full px-3 py-3 text-[16px] font-bold text-[#007a91] hover:bg-[#007a91]/10';
 
 // Marco de todas las páginas públicas, a pantalla completa: menú y contenido a la izquierda, la marca a la derecha.
 // El fondo es solo CSS, así no hay imágenes que descargar.
 // En celular, las páginas con mucho contenido ocultan la marca para entrar sin deslizar
-export default function Marco({ children, sinMarcaEnCelular = false, logoGrande = false }: { children: React.ReactNode; sinMarcaEnCelular?: boolean; logoGrande?: boolean }) {
+export default function Marco({ children, sinMarcaEnCelular = false, logoGrande = false, logoPortada = false }: { children: React.ReactNode; sinMarcaEnCelular?: boolean; logoGrande?: boolean; logoPortada?: boolean }) {
   return (
     <Escalada ancho={1154} alto={660} className={`${texto.className} flex h-dvh w-full overflow-hidden text-neutral-900`}>
       <div className="relative flex w-full flex-col overflow-hidden bg-[#f9f8f6] lg:flex-row">
@@ -29,7 +29,7 @@ export default function Marco({ children, sinMarcaEnCelular = false, logoGrande 
         </div>
 
         <div className={`${sinMarcaEnCelular ? 'max-lg:!hidden ' : ''}relative flex h-36 shrink-0 items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_100%_80%_at_50%_62%,#00576a_0%,#057b91_52%,#6cc9d9_72%,rgba(108,201,217,0)_96%)] px-5 lg:absolute lg:left-[71%] lg:top-1/2 lg:h-auto lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-visible lg:bg-none lg:px-0 [@media(max-width:1023px)_and_(max-height:640px)]:hidden`}>
-          <Logo className={`pt-4 text-[1.9rem] lg:pt-0 ${logoGrande ? 'lg:text-[85px]' : 'lg:text-[70px]'}`} />
+          <Logo className={`pt-4 text-[1.9rem] lg:pt-0 ${logoPortada ? 'lg:text-[118px]' : logoGrande ? 'lg:text-[85px]' : 'lg:text-[70px]'}`} />
         </div>
       </div>
     </Escalada>

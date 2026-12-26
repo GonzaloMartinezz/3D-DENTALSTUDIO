@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowRight, Bell, BriefcaseMedical, Calendar, CalendarCheck, CircleCheck, Clock, Download, FilePen, Files, FolderOpen, IdCard, KeyRound, Loader2, LogOut, Mail, MapPin, Phone, ScanSearch, User } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Bell, BriefcaseMedical, Calendar, CalendarCheck, CircleCheck, Clock, Download, FilePen, Files, FolderOpen, IdCard, Loader2, LogOut, Mail, MapPin, Phone, ScanSearch, User } from 'lucide-react';
 import { Logo, Manija, mono, texto, titulo } from '@/components/movil/Base';
 import Escalada from '@/components/sitio/Escalada';
 import { Icono, avisoPendientes, botonesDe, conPuntos, fecha, imagenes, ir, marcarVisto, resumen, usePortal, useSinVer, visible } from '@/components/portal/comun';
@@ -30,7 +30,6 @@ function Dato({ icono: I, nombre, valor, chico }: { icono: typeof Calendar; nomb
 export default function PortalEscritorio({ perfil, estudios, clinica, sede = 'Rondeau 827', tipos }: { perfil: Perfil; estudios: Estudio[]; clinica: string; sede?: string; tipos: string[] }) {
   const p = usePortal(estudios);
   const { estudio, enPerfil } = p;
-  const [clave, setClave] = useState(false);
   const [vacio, setVacio] = useState('');
   const { sinVer, pendientes } = useSinVer(estudios);
   // Todos en una sola pantalla: más columnas cuantos más tipos haya; los que están por ver van primero
@@ -151,18 +150,9 @@ export default function PortalEscritorio({ perfil, estudios, clinica, sede = 'Ro
                   <div className="flex items-center justify-between">
                     <h2 className={`${titulo.className} text-[22px] font-semibold`}>Datos del Paciente</h2>
                     <div className="flex gap-3">
-                      <button onClick={() => setClave((v) => !v)} aria-expanded={clave} className={boton}><KeyRound className="h-4 w-4" /> Cambiar contraseña</button>
                       <Link href="/contacto" className={boton}><FilePen className="h-4 w-4" /> Solicitar actualización de datos</Link>
                     </div>
                   </div>
-
-                  {clave && (
-                    <form onSubmit={p.guardar} className="mt-3 flex items-center justify-end gap-3">
-                      {p.aviso && <p role="status" className={`text-sm font-semibold ${p.aviso.ok ? 'text-green-700' : 'text-red-700'}`}>{p.aviso.texto}</p>}
-                      <input type="password" aria-label="Nueva contraseña" required minLength={10} autoComplete="new-password" placeholder="Nueva contraseña (mínimo 10)" value={p.nueva} onChange={(e) => p.setNueva(e.target.value)} className="h-[46px] w-80 rounded-full border border-neutral-400 bg-white px-5 text-sm focus:outline-none focus:ring-2 focus:ring-[#005e70]" />
-                      <button type="submit" className="h-[46px] rounded-full bg-[#005e70] px-7 text-sm font-bold text-white">Guardar</button>
-                    </form>
-                  )}
 
                   <div className="mt-4 grid grid-cols-[1fr_414px] gap-5">
                     <div className={`${tarjeta} p-6`}>

@@ -9,8 +9,8 @@ const PREGUNTAS = [
     "Tocá Iniciar Sesión en la portada y escribí tu DNI como usuario y también como contraseña."
   ],
   [
-    "Olvidé mi contraseña. ¿Qué hago?",
-    "Pedí en recepción que la restablezcan: vuelve a ser tu DNI."
+    "No puedo entrar. ¿Qué hago?",
+    "Revisá que el DNI esté bien escrito como usuario y contraseña. Si sigue sin entrar, pedí ayuda en recepción."
   ],
   [
     "¿Cómo descargo mi estudio?",
