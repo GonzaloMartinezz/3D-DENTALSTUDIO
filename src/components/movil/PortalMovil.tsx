@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, BriefcaseMedical, Calendar, CircleCheck, CirclePlus, Clock, Download, Eye, FolderOpen, Loader2, LogOut, Maximize2, User } from 'lucide-react';
@@ -10,12 +11,45 @@ import type { Estudio, Perfil } from '@/types';
 
 const VisorDicom = dynamic(() => import('@/components/VisorDicom'), { ssr: false });
 
+// Los cuatro botones están siempre, tenga o no el paciente ese estudio cargado
+const CATEGORIAS = [
+  { nombre: 'Tomografía 3D CBCT', patron: /tomograf|cbct/i },
+  { nombre: 'Escaneo Intraoral 3D', patron: /escaneo|intraoral/i },
+  { nombre: 'Radiografía Panorámica', patron: /radiograf|panor/i },
+  { nombre: 'Plan de Tratamiento', patron: /plan|alineador/i },
+];
+
+const botonesDe = (estudios: Estudio[]) => {
+  const categoria = (e: Estudio) => CATEGORIAS.findIndex((c) => c.patron.test(e.tipo_estudio));
+  return [
+    ...CATEGORIAS.flatMap<{ nombre: string; estudio: Estudio | null }>((c, i) => {
+      const propios = estudios.filter((e) => categoria(e) === i);
+      return propios.length ? propios.map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })) : [{ nombre: c.nombre, estudio: null }];
+    }),
+    ...estudios.filter((e) => categoria(e) === -1).map((estudio) => ({ nombre: estudio.tipo_estudio, estudio })),
+  ];
+};
+
+const VISTOS = 'estudios-vistos';
+const leerVistos = () => { try { return localStorage.getItem(VISTOS) ?? ''; } catch { return ''; } };
+const sinSuscripcion = () => () => {};
+const marcarVisto = (id: string) => {
+  const ids = leerVistos().split(',').filter(Boolean);
+  if (ids.includes(id)) return;
+  try { localStorage.setItem(VISTOS, [...ids, id].join(',')); } catch { /* sin almacenamiento: sigue el aviso */ }
+};
+
 const volver = 'absolute left-4 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/20 text-white';
 const tarjeta = 'rounded-2xl border border-[#e3ebeb] bg-white shadow-sm';
 
 export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Perfil; estudios: Estudio[]; clinica: string }) {
   const { estudio, enPerfil, visor, setVisor, cerrarVisor, descargando, elegir, error, descargar, pedirDescarga, salir, guardar, nueva, setNueva, aviso } = usePortal(estudios);
 
+  const [vacio, setVacio] = useState('');
+  // null en el servidor: el aviso aparece recién en el teléfono
+  const vistos = useSyncExternalStore(sinSuscripcion, leerVistos, () => null);
+  const sinVer = (e: Estudio) => vistos !== null && e.estado === 'Completado' && !vistos.split(',').includes(e.id);
+  const pendientes = estudios.filter(sinVer).length;
   const listo = estudio?.estado === 'Completado';
   const dicom = estudio ? imagenes(estudio) : [];
   const archivoVisible = estudio && visible(estudio);
@@ -128,28 +162,27 @@ export default function PortalMovil({ perfil, estudios, clinica }: { perfil: Per
             <>
               <div className="flex items-center justify-between">
                 <h2 className={`${titulo.className} text-[17px] font-semibold`}>Mis Estudios</h2>
-                <p className={`${mono.className} rounded-full bg-[#dde5e6] px-3 py-1 text-xs text-[#005e70]`}>{estudios.length} {estudios.length === 1 ? 'archivo' : 'archivos'}</p>
+                <p className={`${mono.className} rounded-full bg-[#dde5e6] px-3 py-1 text-xs text-[#005e70]`}>{pendientes ? `${pendientes} para ver` : `${estudios.length} ${estudios.length === 1 ? 'archivo' : 'archivos'}`}</p>
               </div>
-              {estudios.length === 0 ? (
-                <p className={`${tarjeta} mt-4 p-6 text-center text-sm text-neutral-700`}>Cuando {clinica} cargue tu estudio, lo vas a encontrar acá.</p>
-              ) : (
-                <ul className="escalonado mt-4 grid grid-cols-2 gap-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:gap-2">
-                  {estudios.map((e, i) => (
-                    <li key={e.id}>
-                      <button onClick={() => ir(`estudio-${e.id}`)} className={`eleva flex h-full min-h-[149px] [@media(max-height:780px)]:min-h-0 [@media(max-height:780px)]:p-3 w-full flex-col justify-between rounded-2xl border p-4 text-left shadow-sm ${i === 0 ? 'border-[#4cc9e0] bg-[#f5fcfd]' : 'border-[#e3ebeb] bg-white'}`}>
-                        <span className="flex items-start justify-between text-[#005e70]">
-                          <span className="flex h-12 w-12 [@media(max-height:780px)]:h-9 [@media(max-height:780px)]:w-9 items-center justify-center rounded-[14px] bg-[#d9f4f8]"><Icono tipo={e.tipo_estudio} className="h-5 w-5" /></span>
-                          <ArrowRight aria-hidden className="mt-4 h-4 w-4" />
-                        </span>
-                        <span>
-                          <span className="mt-4 [@media(max-height:780px)]:mt-2 block max-w-[8rem] text-[15px] font-semibold leading-snug">{e.tipo_estudio}</span>
-                          {e.estado !== 'Completado' && <span className="block text-xs text-neutral-600">En proceso</span>}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className="escalonado mt-4 grid grid-cols-2 gap-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:gap-2">
+                {botonesDe(estudios).map(({ nombre, estudio: e }, i) => (
+                  <li key={e?.id ?? nombre}>
+                    <button onClick={() => { if (!e) return setVacio(nombre); if (e.estado === 'Completado') marcarVisto(e.id); ir(`estudio-${e.id}`); }} className={`eleva flex h-full min-h-[149px] [@media(max-height:780px)]:min-h-0 [@media(max-height:780px)]:p-3 w-full flex-col justify-between rounded-2xl border p-4 text-left shadow-sm ${i === 0 ? 'border-[#4cc9e0] bg-[#f5fcfd]' : 'border-[#e3ebeb] bg-white'}`}>
+                      <span className="flex items-start justify-between text-[#005e70]">
+                        <span className="flex h-12 w-12 [@media(max-height:780px)]:h-9 [@media(max-height:780px)]:w-9 items-center justify-center rounded-[14px] bg-[#d9f4f8]"><Icono tipo={nombre} className="h-5 w-5" /></span>
+                        {e && sinVer(e)
+                          ? <span className="latido rounded-full bg-[#005e70] px-2.5 py-1 text-[11px] font-bold text-white">Para ver</span>
+                          : <ArrowRight aria-hidden className="mt-4 h-4 w-4" />}
+                      </span>
+                      <span>
+                        <span className="mt-4 [@media(max-height:780px)]:mt-2 block max-w-[8rem] text-[15px] font-semibold leading-snug">{nombre}</span>
+                        {e && e.estado !== 'Completado' && <span className="block text-xs text-neutral-600">En proceso</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {vacio && <p role="status" className="aparece mt-3 rounded-2xl bg-white p-3 text-center text-sm text-neutral-700">Todavía no tenés {vacio} cargado. Cuando {clinica} lo suba, lo vas a ver acá.</p>}
               <Link href="/contacto" className="mt-4 [@media(max-height:780px)]:mt-2 [@media(max-height:780px)]:h-11 flex h-[50px] items-center justify-center gap-3 rounded-full border border-[#b9cbce] bg-white text-sm font-semibold text-[#005e70]">
                 <CirclePlus className="h-4 w-4" /> Solicitar nuevo estudio
               </Link>

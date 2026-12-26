@@ -21,6 +21,7 @@ export const TIPOS_ESTUDIO = [
   'Radiografía Periapical',
   'Telerradiografía',
   'Escaneo Intraoral',
+  'Plan de Tratamiento',
   'Informe / Diagnóstico',
 ] as const;
 

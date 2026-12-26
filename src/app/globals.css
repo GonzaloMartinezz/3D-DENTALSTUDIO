@@ -319,7 +319,8 @@ html { font-size: 106.25%; }
 .sube { animation: sube 0.8s var(--curva) backwards; animation-delay: var(--espera, 0s); }
 .aurora { animation: aurora 1.4s var(--curva) backwards; animation-delay: var(--espera, 0s); transform-origin: 86% 42%; }
 
-.boton-vivo { position: relative; overflow: hidden; transition: transform 0.25s var(--curva), box-shadow 0.25s, background-color 0.25s; }
+@layer components { .boton-vivo { position: relative; } }
+.boton-vivo { overflow: hidden; transition: transform 0.25s var(--curva), box-shadow 0.25s, background-color 0.25s; }
 .boton-vivo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%); transform: translateX(-110%); transition: transform 0.7s var(--curva); pointer-events: none; }
 .boton-vivo:hover { transform: translateY(-2px); }
 .boton-vivo:hover::after { transform: translateX(110%); }
@@ -343,3 +344,8 @@ html { font-size: 106.25%; }
   .aparece, .escalonado > *, .marca > span, .sube, .aurora { animation: none; }
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
 }
+
+/* Aviso de estudio pendiente */
+.latido { animation: latido 1.8s ease-in-out infinite; }
+@keyframes latido { 50% { box-shadow: 0 0 0 6px rgb(76 201 224 / 0.35); } }
+@media (prefers-reduced-motion: reduce) { .latido { animation: none; } }
